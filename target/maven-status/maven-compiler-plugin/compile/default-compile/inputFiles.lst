@@ -1,0 +1,6 @@
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/SOA_A.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dao/ResourcesManager.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dao/StudentDAO.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/data/Student.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/rest/StudentRest.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/service/StudentService.java

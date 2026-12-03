@@ -1,0 +1,6 @@
+nemanjav/soa_a/SOA_A.class
+nemanjav/soa_a/rest/StudentRest.class
+nemanjav/soa_a/dao/StudentDAO.class
+nemanjav/soa_a/dao/ResourcesManager.class
+nemanjav/soa_a/data/Student.class
+nemanjav/soa_a/service/StudentService.class

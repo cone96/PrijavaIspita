@@ -1,0 +1,122 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package nemanjav.soa_a.dao;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import nemanjav.soa_a.data.Student;
+
+/**
+ *
+ * @author nemvel
+ */
+public class StudentDAO {
+
+    public List<Student> getAll(Connection con) throws SQLException {
+
+        String sql = "SELECT * FROM student";
+
+        List<Student> studenti = new ArrayList<>();
+
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                Student student = new Student();
+
+                student.setId(rs.getInt("id"));
+                student.setIme(rs.getString("ime"));
+                student.setPrezime(rs.getString("prezime"));
+                student.setBrInd(rs.getString("br_ind"));
+                student.setStanjeRacuna(rs.getBigDecimal("stanje_racuna"));
+
+                studenti.add(student);
+            }
+        }
+
+        return studenti;
+    }
+
+    public Student getById(Connection con, int id) throws SQLException {
+
+        String sql = "SELECT * FROM student WHERE id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    Student student = new Student();
+
+                    student.setId(rs.getInt("id"));
+                    student.setIme(rs.getString("ime"));
+                    student.setPrezime(rs.getString("prezime"));
+                    student.setBrInd(rs.getString("br_ind"));
+                    student.setStanjeRacuna(rs.getBigDecimal("stanje_racuna"));
+
+                    return student;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public void insert(Connection con, Student student) throws SQLException {
+        String sql = "INSERT INTO student "
+                   + "(ime, prezime, br_ind, stanje_racuna) "
+                   + "VALUES (?, ?, ?, ?)";
+
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, student.getIme());
+            ps.setString(2, student.getPrezime());
+            ps.setString(3, student.getBrInd());
+            ps.setBigDecimal(4, student.getStanjeRacuna());
+
+            ps.executeUpdate();
+
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    student.setId(rs.getInt(1));
+                }
+            }
+        }
+    }
+    
+    public int update(Connection con, Student student) throws SQLException {
+        String sql = "UPDATE student SET ime = ?, prezime = ?, "
+                   + "br_ind = ?, stanje_racuna = ? WHERE id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, student.getIme());
+            ps.setString(2, student.getPrezime());
+            ps.setString(3, student.getBrInd());
+            ps.setBigDecimal(4, student.getStanjeRacuna());
+            ps.setInt(5, student.getId());
+
+            return ps.executeUpdate();
+        }
+    }
+
+    public int delete(Connection con, int id) throws SQLException {
+
+        String sql = "DELETE FROM student WHERE id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+
+            return ps.executeUpdate();
+        }
+    }
+
+}
