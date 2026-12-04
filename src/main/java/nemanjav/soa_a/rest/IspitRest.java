@@ -1,0 +1,137 @@
+
+package nemanjav.soa_a.rest;
+
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import nemanjav.soa_a.data.Ispit;
+import nemanjav.soa_a.dto.IspitDTO;
+import nemanjav.soa_a.service.IspitService;
+
+@Path("/ispiti")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class IspitRest {
+
+    private final IspitService ispitService = new IspitService();
+
+    // GET /ispiti
+
+    @GET
+    public List<IspitDTO> getAll(
+            @QueryParam("ispitniRokId") Integer ispitniRokId)
+            throws SQLException {
+
+        List<Ispit> ispiti;
+
+        if (ispitniRokId == null) {
+            ispiti = ispitService.getAll();
+        } else {
+            ispiti = ispitService.getByIspitniRok(ispitniRokId);
+        }
+
+        List<IspitDTO> rezultat = new ArrayList<>();
+
+        for (Ispit ispit : ispiti) {
+            rezultat.add(toDTO(ispit));
+        }
+
+        return rezultat;
+    }
+
+
+    // GET /ispiti/{id}
+    @GET
+    @Path("/{id}")
+    public Response getById(@PathParam("id") int id) throws SQLException {
+
+        Ispit ispit = ispitService.getById(id);
+
+        if (ispit == null) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        return Response.ok(toDTO(ispit)).build();
+    }
+
+    // POST /ispiti
+    @POST
+    public Response insert(IspitDTO dto) throws SQLException {
+
+        Ispit ispit = toIspit(dto);
+
+        ispit.setBrojPrijavljenih(0);
+
+        ispitService.insert(ispit);
+
+        return Response.status(Response.Status.CREATED)
+                .entity(toDTO(ispit))
+                .build();
+    }
+
+    // PUT /ispiti/{id}
+    @PUT
+    @Path("/{id}")
+    public Response update(@PathParam("id") int id,
+                           IspitDTO dto) throws SQLException {
+
+        Ispit ispit = toIspit(dto);
+        ispit.setId(id);
+
+        boolean izmenjen = ispitService.update(ispit);
+
+        if (!izmenjen) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        Ispit izmenjeniIspit = ispitService.getById(id);
+
+        return Response.ok(toDTO(izmenjeniIspit)).build();
+    }
+
+    // DELETE /ispiti/{id}
+    @DELETE
+    @Path("/{id}")
+    public Response delete(@PathParam("id") int id) throws SQLException {
+
+        boolean obrisan = ispitService.delete(id);
+
+        if (!obrisan) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        return Response.noContent().build();
+    }
+
+    // Konverzija Ispit -> IspitDTO
+    private IspitDTO toDTO(Ispit ispit) {
+
+        return new IspitDTO(
+                ispit.getId(),
+                ispit.getNaziv(),
+                ispit.getTermin().toString(),
+                ispit.getIspitniRokId(),
+                ispit.getSalaId(),
+                ispit.getBrojPrijavljenih()
+        );
+    }
+
+    // Konverzija IspitDTO -> Ispit
+    private Ispit toIspit(IspitDTO dto) {
+
+        Ispit ispit = new Ispit();
+
+        ispit.setNaziv(dto.getNaziv());
+        ispit.setTermin(LocalDateTime.parse(dto.getTermin()));
+        ispit.setIspitniRokId(dto.getIspitniRokId());
+        ispit.setSalaId(dto.getSalaId());
+
+        ispit.setBrojPrijavljenih(0);
+
+        return ispit;
+    }
+}

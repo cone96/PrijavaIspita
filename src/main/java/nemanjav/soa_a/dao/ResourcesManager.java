@@ -15,7 +15,7 @@ import java.sql.SQLException;
 public class ResourcesManager {
     static {
         try {
-            Class.forName("com.mysql.jdbc.Driver");
+            Class.forName("com.mysql.cj.jdbc.Driver");
         } catch (Exception ex) {
             ex.printStackTrace();
         }
