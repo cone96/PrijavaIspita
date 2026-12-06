@@ -47,7 +47,6 @@ create table prijava (
     naknada decimal(10,2) not null default 1300.00,
     status_prijave varchar(20) NOT null default 'PRIJAVLJEN',
     datum_odjave datetime null,
-    UNIQUE (student_id, ispit_id),
 	FOREIGN KEY (student_id) REFERENCES student(id),
 	FOREIGN KEY (ispit_id) REFERENCES ispit(id)
 );

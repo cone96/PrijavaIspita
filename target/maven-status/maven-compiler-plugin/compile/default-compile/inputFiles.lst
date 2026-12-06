@@ -1,6 +1,7 @@
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/SOA_A.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dao/IspitDAO.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dao/IspitniRokDAO.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dao/PrijavaDAO.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dao/ResourcesManager.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dao/SalaDAO.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dao/StudentDAO.java
@@ -10,9 +11,12 @@
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/data/Sala.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/data/Student.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dto/IspitDTO.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dto/PrijavaDTO.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/dto/StudentDTO.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/rest/IspitRest.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/rest/PrijavaRest.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/rest/RestApplication.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/rest/StudentRest.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/service/IspitService.java
+/home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/service/PrijavaService.java
 /home/nemvel/NetBeansProjects/SOA_A/src/main/java/nemanjav/soa_a/service/StudentService.java

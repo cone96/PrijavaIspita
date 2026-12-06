@@ -70,6 +70,38 @@ public class StudentDAO {
 
         return null;
     }
+    
+    
+    public Student getByIdForUpdate(Connection con, int id)
+            throws SQLException {
+
+        String sql = "SELECT * FROM student WHERE id = ? FOR UPDATE";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    Student student = new Student();
+
+                    student.setId(rs.getInt("id"));
+                    student.setIme(rs.getString("ime"));
+                    student.setPrezime(rs.getString("prezime"));
+                    student.setBrInd(rs.getString("br_ind"));
+                    student.setStanjeRacuna(
+                            rs.getBigDecimal("stanje_racuna")
+                    );
+
+                    return student;
+                }
+            }
+        }
+
+        return null;
+    }
+
 
     public void insert(Connection con, Student student) throws SQLException {
         String sql = "INSERT INTO student "
@@ -103,6 +135,43 @@ public class StudentDAO {
             ps.setString(3, student.getBrInd());
             ps.setBigDecimal(4, student.getStanjeRacuna());
             ps.setInt(5, student.getId());
+
+            return ps.executeUpdate();
+        }
+    }
+
+    // Umanjenje stanja računa studenta.
+    public int debitBalance(Connection con, int studentId,
+                            java.math.BigDecimal amount)
+            throws SQLException {
+
+        String sql = "UPDATE student "
+                   + "SET stanje_racuna = stanje_racuna - ? "
+                   + "WHERE id = ? AND stanje_racuna >= ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setBigDecimal(1, amount);
+            ps.setInt(2, studentId);
+            ps.setBigDecimal(3, amount);
+
+            return ps.executeUpdate();
+        }
+    }
+    
+    // Uvećanje stanja računa studenta.
+    public int creditBalance(Connection con, int studentId,
+                             java.math.BigDecimal amount)
+            throws SQLException {
+
+        String sql = "UPDATE student "
+                   + "SET stanje_racuna = stanje_racuna + ? "
+                   + "WHERE id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setBigDecimal(1, amount);
+            ps.setInt(2, studentId);
 
             return ps.executeUpdate();
         }

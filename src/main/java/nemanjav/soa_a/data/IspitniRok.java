@@ -9,6 +9,8 @@ public class IspitniRok {
     private String naziv;
     private LocalDate datumPocetka;
     private LocalDate datumZavrsetka;
+    private LocalDate datumPocetkaPrijave;
+    private LocalDate datumZavrsetkaPrijave;
 
     public IspitniRok() {
     }
@@ -50,6 +52,23 @@ public class IspitniRok {
     public void setDatumZavrsetka(LocalDate datumZavrsetka) {
         this.datumZavrsetka = datumZavrsetka;
     }
+
+    public LocalDate getDatumPocetkaPrijave() {
+        return datumPocetkaPrijave;
+    }
+
+    public void setDatumPocetkaPrijave(LocalDate datumPocetkaPrijave) {
+        this.datumPocetkaPrijave = datumPocetkaPrijave;
+    }
+
+    public LocalDate getDatumZavrsetkaPrijave() {
+        return datumZavrsetkaPrijave;
+    }
+
+    public void setDatumZavrsetkaPrijave(LocalDate datumZavrsetkaPrijave) {
+        this.datumZavrsetkaPrijave = datumZavrsetkaPrijave;
+    }
+    
 
     @Override
     public String toString() {

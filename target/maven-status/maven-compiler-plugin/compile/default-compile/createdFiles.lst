@@ -7,7 +7,9 @@ nemanjav/soa_a/data/Student.class
 nemanjav/soa_a/dto/IspitDTO.class
 nemanjav/soa_a/rest/IspitRest.class
 nemanjav/soa_a/dto/StudentDTO.class
+nemanjav/soa_a/dao/PrijavaDAO.class
 nemanjav/soa_a/dao/StudentDAO.class
+nemanjav/soa_a/rest/PrijavaRest.class
 nemanjav/soa_a/service/StudentService.class
 nemanjav/soa_a/data/Prijava.class
 nemanjav/soa_a/SOA_A.class
@@ -16,3 +18,5 @@ nemanjav/soa_a/dao/IspitDAO.class
 nemanjav/soa_a/dao/IspitniRokDAO.class
 nemanjav/soa_a/data/IspitniRok.class
 nemanjav/soa_a/rest/RestApplication.class
+nemanjav/soa_a/service/PrijavaService.class
+nemanjav/soa_a/dto/PrijavaDTO.class
