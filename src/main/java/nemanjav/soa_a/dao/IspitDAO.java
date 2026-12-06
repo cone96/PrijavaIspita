@@ -1,4 +1,3 @@
-
 package nemanjav.soa_a.dao;
 
 import java.sql.Connection;
@@ -13,8 +12,64 @@ import nemanjav.soa_a.data.Ispit;
 
 public class IspitDAO {
 
-    public List<Ispit> getAll(Connection con) throws SQLException {
+    // Mapiranje jednog reda tabele ispit (bez sala, one se učitavaju posebno).
+    private Ispit mapIspit(ResultSet rs) throws SQLException {
+        Ispit ispit = new Ispit();
 
+        ispit.setId(rs.getInt("id"));
+        ispit.setNaziv(rs.getString("naziv"));
+        ispit.setTermin(rs.getTimestamp("termin").toLocalDateTime());
+        ispit.setIspitniRokId(rs.getInt("ispitni_rok_id"));
+        ispit.setNastavnik(rs.getString("nastavnik"));
+        ispit.setBrojPrijavljenih(rs.getInt("broj_prijavljenih"));
+
+        return ispit;
+    }
+
+    // Učitavanje sala ispita iz tabele ispit_sala.
+    private void ucitajSale(Connection con, Ispit ispit) throws SQLException {
+        String sql = "SELECT sala_id FROM ispit_sala "
+                   + "WHERE ispit_id = ? ORDER BY sala_id";
+
+        List<Integer> sale = new ArrayList<>();
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, ispit.getId());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    sale.add(rs.getInt(1));
+                }
+            }
+        }
+
+        ispit.setSaleIds(sale);
+    }
+
+    // Upis sala ispita u tabelu ispit_sala.
+    private void upisiSale(Connection con, Ispit ispit) throws SQLException {
+        String sql = "INSERT INTO ispit_sala (ispit_id, sala_id) VALUES (?, ?)";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            for (Integer salaId : ispit.getSaleIds()) {
+                ps.setInt(1, ispit.getId());
+                ps.setInt(2, salaId);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+    }
+
+    private void obrisiSale(Connection con, int ispitId) throws SQLException {
+        String sql = "DELETE FROM ispit_sala WHERE ispit_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, ispitId);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<Ispit> getAll(Connection con) throws SQLException {
         String sql = "SELECT * FROM ispit";
 
         List<Ispit> ispiti = new ArrayList<>();
@@ -23,51 +78,39 @@ public class IspitDAO {
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-                Ispit ispit = new Ispit();
-
-                ispit.setId(rs.getInt("id"));
-                ispit.setNaziv(rs.getString("naziv"));
-                ispit.setTermin(rs.getTimestamp("termin").toLocalDateTime());
-                ispit.setIspitniRokId(rs.getInt("ispitni_rok_id"));
-                ispit.setSalaId(rs.getInt("sala_id"));
-                ispit.setBrojPrijavljenih(rs.getInt("broj_prijavljenih"));
-
-                ispiti.add(ispit);
+                ispiti.add(mapIspit(rs));
             }
+        }
+
+        for (Ispit ispit : ispiti) {
+            ucitajSale(con, ispit);
         }
 
         return ispiti;
     }
 
     public Ispit getById(Connection con, int id) throws SQLException {
-
         String sql = "SELECT * FROM ispit WHERE id = ?";
 
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
+        Ispit ispit = null;
 
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 if (rs.next()) {
-                    Ispit ispit = new Ispit();
-
-                    ispit.setId(rs.getInt("id"));
-                    ispit.setNaziv(rs.getString("naziv"));
-                    ispit.setTermin(rs.getTimestamp("termin").toLocalDateTime());
-                    ispit.setIspitniRokId(rs.getInt("ispitni_rok_id"));
-                    ispit.setSalaId(rs.getInt("sala_id"));
-                    ispit.setBrojPrijavljenih(rs.getInt("broj_prijavljenih"));
-
-                    return ispit;
+                    ispit = mapIspit(rs);
                 }
             }
         }
 
-        return null;
+        if (ispit != null) {
+            ucitajSale(con, ispit);
+        }
+
+        return ispit;
     }
-    
-    
+
     public List<Ispit> getByIspitniRok(Connection con, int ispitniRokId)
             throws SQLException {
 
@@ -76,59 +119,48 @@ public class IspitDAO {
         List<Ispit> ispiti = new ArrayList<>();
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-
             ps.setInt(1, ispitniRokId);
 
             try (ResultSet rs = ps.executeQuery()) {
-
                 while (rs.next()) {
-                    Ispit ispit = new Ispit();
-
-                    ispit.setId(rs.getInt("id"));
-                    ispit.setNaziv(rs.getString("naziv"));
-                    ispit.setTermin(rs.getTimestamp("termin").toLocalDateTime());
-                    ispit.setIspitniRokId(rs.getInt("ispitni_rok_id"));
-                    ispit.setSalaId(rs.getInt("sala_id"));
-                    ispit.setBrojPrijavljenih(rs.getInt("broj_prijavljenih"));
-
-                    ispiti.add(ispit);
+                    ispiti.add(mapIspit(rs));
                 }
             }
         }
 
+        for (Ispit ispit : ispiti) {
+            ucitajSale(con, ispit);
+        }
+
         return ispiti;
     }
-    
-    public Ispit getByIdForUpdate(Connection con, int id) throws SQLException {
 
+    public Ispit getByIdForUpdate(Connection con, int id) throws SQLException {
         String sql = "SELECT * FROM ispit WHERE id = ? FOR UPDATE";
+
+        Ispit ispit = null;
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    Ispit ispit = new Ispit();
-                    ispit.setId(rs.getInt("id"));
-                    ispit.setNaziv(rs.getString("naziv"));
-                    ispit.setTermin(rs.getTimestamp("termin").toLocalDateTime());
-                    ispit.setIspitniRokId(rs.getInt("ispitni_rok_id"));
-                    ispit.setSalaId(rs.getInt("sala_id"));
-                    ispit.setBrojPrijavljenih(rs.getInt("broj_prijavljenih"));
-
-                    return ispit;
+                    ispit = mapIspit(rs);
                 }
             }
         }
 
-        return null;
+        if (ispit != null) {
+            ucitajSale(con, ispit);
+        }
+
+        return ispit;
     }
 
-
     public void insert(Connection con, Ispit ispit) throws SQLException {
-
         String sql = "INSERT INTO ispit "
-                   + "(naziv, termin, ispitni_rok_id, sala_id, broj_prijavljenih) "
+                   + "(naziv, termin, ispitni_rok_id, nastavnik, "
+                   + "broj_prijavljenih) "
                    + "VALUES (?, ?, ?, ?, ?)";
 
         try (PreparedStatement ps = con.prepareStatement(
@@ -137,7 +169,7 @@ public class IspitDAO {
             ps.setString(1, ispit.getNaziv());
             ps.setTimestamp(2, Timestamp.valueOf(ispit.getTermin()));
             ps.setInt(3, ispit.getIspitniRokId());
-            ps.setInt(4, ispit.getSalaId());
+            ps.setString(4, ispit.getNastavnik());
             ps.setInt(5, ispit.getBrojPrijavljenih());
 
             ps.executeUpdate();
@@ -148,30 +180,38 @@ public class IspitDAO {
                 }
             }
         }
+
+        upisiSale(con, ispit);
     }
 
     public int update(Connection con, Ispit ispit) throws SQLException {
-
         String sql = "UPDATE ispit "
                    + "SET naziv = ?, termin = ?, ispitni_rok_id = ?, "
-                   + "sala_id = ? "
+                   + "nastavnik = ? "
                    + "WHERE id = ?";
 
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
+        int izmenjeno;
 
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, ispit.getNaziv());
             ps.setTimestamp(2, Timestamp.valueOf(ispit.getTermin()));
             ps.setInt(3, ispit.getIspitniRokId());
-            ps.setInt(4, ispit.getSalaId());
+            ps.setString(4, ispit.getNastavnik());
             ps.setInt(5, ispit.getId());
 
-            return ps.executeUpdate();
+            izmenjeno = ps.executeUpdate();
         }
-    }
-    
-    public int incrementBrojPrijavljenih(Connection con, int ispitId,
-                                     int kapacitet) throws SQLException {
 
+        if (izmenjeno > 0) {
+            obrisiSale(con, ispit.getId());
+            upisiSale(con, ispit);
+        }
+
+        return izmenjeno;
+    }
+
+    public int incrementBrojPrijavljenih(Connection con, int ispitId,
+                                         int kapacitet) throws SQLException {
         String sql = "UPDATE ispit "
                    + "SET broj_prijavljenih = broj_prijavljenih + 1 "
                    + "WHERE id = ? AND broj_prijavljenih < ?";
@@ -179,34 +219,30 @@ public class IspitDAO {
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, ispitId);
             ps.setInt(2, kapacitet);
-
             return ps.executeUpdate();
         }
     }
-    
+
     public int decrementBrojPrijavljenih(Connection con, int ispitId)
             throws SQLException {
-
         String sql = "UPDATE ispit "
                    + "SET broj_prijavljenih = broj_prijavljenih - 1 "
                    + "WHERE id = ? AND broj_prijavljenih > 0";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-
             ps.setInt(1, ispitId);
-
             return ps.executeUpdate();
         }
     }
 
     public int delete(Connection con, int id) throws SQLException {
+        // Prvo se brišu veze sa salama, jer ispit_sala referencira ispit.
+        obrisiSale(con, id);
 
         String sql = "DELETE FROM ispit WHERE id = ?";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-
             ps.setInt(1, id);
-
             return ps.executeUpdate();
         }
     }

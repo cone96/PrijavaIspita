@@ -17,13 +17,13 @@ import nemanjav.soa_a.dao.StudentDAO;
 import nemanjav.soa_a.data.Ispit;
 import nemanjav.soa_a.data.IspitniRok;
 import nemanjav.soa_a.data.Prijava;
-import nemanjav.soa_a.data.Sala;
 import nemanjav.soa_a.data.Student;
 
 public class PrijavaService {
 
     private static final BigDecimal NAKNADA = new BigDecimal("1300.00");
     private static final int MAX_PRIJAVA_PO_ROKU = 6;
+    private static final int ROK_ZA_ODJAVU_DANA = 4;
 
     private final PrijavaDAO prijavaDAO = new PrijavaDAO();
     private final StudentDAO studentDAO = new StudentDAO();
@@ -112,19 +112,29 @@ public class PrijavaService {
                     );
                 }
 
-                // 7. Provera kapaciteta sale.
-                Sala sala = salaDAO.getById(con, ispit.getSalaId());
+                // 7. Provera kapaciteta (zbir kapaciteta svih sala ispita).
+                int kapacitet = salaDAO.getUkupanKapacitet(con, ispitId);
 
-                if (sala == null) {
+                if (kapacitet == 0) {
                     throw new WebApplicationException(
-                            "Sala ne postoji.",
-                            Response.Status.NOT_FOUND
+                            "Ispitu nije dodeljena nijedna sala.",
+                            Response.Status.CONFLICT
                     );
                 }
 
-                if (ispit.getBrojPrijavljenih() >= sala.getKapacitet()) {
+                if (ispit.getBrojPrijavljenih() >= kapacitet) {
                     throw new WebApplicationException(
                             "Sva mesta za ovaj ispit su popunjena.",
+                            Response.Status.CONFLICT
+                    );
+                }
+
+                // 7b. Dodela sale: prva sala ispita sa slobodnim mestom.
+                Integer salaId = salaDAO.nadjiSlobodnuSalu(con, ispitId);
+
+                if (salaId == null) {
+                    throw new WebApplicationException(
+                            "Nema slobodnog mesta ni u jednoj sali ispita.",
                             Response.Status.CONFLICT
                     );
                 }
@@ -142,7 +152,7 @@ public class PrijavaService {
 
                 // 9. Povećanje broja prijavljenih.
                 int povecanje = ispitDAO.incrementBrojPrijavljenih(
-                        con, ispitId, sala.getKapacitet());
+                        con, ispitId, kapacitet);
 
                 if (povecanje != 1) {
                     throw new WebApplicationException(
@@ -159,6 +169,7 @@ public class PrijavaService {
                 prijava.setNaknada(NAKNADA);
                 prijava.setStatusPrijave("PRIJAVLJEN");
                 prijava.setDatumOdjave(null);
+                prijava.setSalaId(salaId);
 
                 prijavaDAO.insert(con, prijava);
 
@@ -243,12 +254,13 @@ public class PrijavaService {
                     );
                 }
 
-                // 5. Odjava je dozvoljena samo pre termina ispita.
+                // 5. Odjava je dozvoljena najkasnije 4 dana pre ispita.
                 LocalDateTime sada = LocalDateTime.now();
 
-                if (!sada.isBefore(ispit.getTermin())) {
+                if (sada.isAfter(ispit.getTermin().minusDays(ROK_ZA_ODJAVU_DANA))) {
                     throw new WebApplicationException(
-                        "Odjava nije moguća nakon početka termina ispita.",
+                        "Rok za odjavu je istekao (" + ROK_ZA_ODJAVU_DANA
+                            + " dana pre ispita).",
                         Response.Status.CONFLICT
                     );
                 }

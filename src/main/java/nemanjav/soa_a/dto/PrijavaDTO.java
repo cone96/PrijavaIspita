@@ -12,13 +12,15 @@ public class PrijavaDTO {
     private BigDecimal naknada;
     private String statusPrijave;
     private String datumOdjave;
+    private Integer salaId;
 
     public PrijavaDTO() {
     }
 
     public PrijavaDTO(int id, int studentId, int ispitId,
                       String datumPrijave, BigDecimal naknada,
-                      String statusPrijave, String datumOdjave) {
+                      String statusPrijave, String datumOdjave,
+                      Integer salaId) {
         this.id = id;
         this.studentId = studentId;
         this.ispitId = ispitId;
@@ -26,6 +28,7 @@ public class PrijavaDTO {
         this.naknada = naknada;
         this.statusPrijave = statusPrijave;
         this.datumOdjave = datumOdjave;
+        this.salaId = salaId;
     }
 
     public int getId() {
@@ -82,5 +85,13 @@ public class PrijavaDTO {
 
     public void setDatumOdjave(String datumOdjave) {
         this.datumOdjave = datumOdjave;
+    }
+
+    public Integer getSalaId() {
+        return salaId;
+    }
+
+    public void setSalaId(Integer salaId) {
+        this.salaId = salaId;
     }
 }

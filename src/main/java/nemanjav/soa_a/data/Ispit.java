@@ -2,6 +2,8 @@
 package nemanjav.soa_a.data;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 
 public class Ispit {
@@ -9,18 +11,21 @@ public class Ispit {
     private String naziv;
     private LocalDateTime termin;
     private int ispitniRokId;
-    private int salaId;
+    private String nastavnik;
     private int brojPrijavljenih;
+    // Sale dodeljene ispitu (tabela ispit_sala).
+    private List<Integer> saleIds = new ArrayList<>();
     
     public Ispit() {
         
     }
 
-    public Ispit(String naziv, LocalDateTime termin, int ispitniRokId, int salaId, int brojPrijavljenih) {
+    public Ispit(String naziv, LocalDateTime termin, int ispitniRokId, 
+            String nastavnik, int brojPrijavljenih) {
         this.naziv = naziv;
         this.termin = termin;
         this.ispitniRokId = ispitniRokId;
-        this.salaId = salaId;
+        this.nastavnik = nastavnik;
         this.brojPrijavljenih = brojPrijavljenih;
     }
 
@@ -40,12 +45,16 @@ public class Ispit {
         return ispitniRokId;
     }
 
-    public int getSalaId() {
-        return salaId;
+    public String getNastavnik() {
+        return nastavnik;
     }
 
     public int getBrojPrijavljenih() {
         return brojPrijavljenih;
+    }
+    
+    public List<Integer> getSaleIds() {
+        return saleIds;
     }
 
     public void setId(int id) {
@@ -64,17 +73,24 @@ public class Ispit {
         this.ispitniRokId = ispitniRokId;
     }
 
-    public void setSalaId(int salaId) {
-        this.salaId = salaId;
+    public void setNastavnik(String nastavnik) {
+        this.nastavnik = nastavnik;
     }
 
     public void setBrojPrijavljenih(int brojPrijavljenih) {
         this.brojPrijavljenih = brojPrijavljenih;
     }
 
+    public void setSaleIds(List<Integer> saleIds) {
+        this.saleIds = (saleIds != null) ? saleIds : new ArrayList<>();
+    }
+
     @Override
-    public String toString() {
-        return "Ispit{" + "id=" + id + ", naziv=" + naziv + ", termin=" + termin + ", ispitniRokId=" + ispitniRokId + ", salaId=" + salaId + ", brojPrijavljenih=" + brojPrijavljenih + '}';
+   public String toString() {
+        return "Ispit{" + "id=" + id + ", naziv=" + naziv + ", termin=" + termin
+                + ", ispitniRokId=" + ispitniRokId + ", nastavnik=" + nastavnik
+                + ", brojPrijavljenih=" + brojPrijavljenih
+                + ", saleIds=" + saleIds + '}';
     }
     
 }

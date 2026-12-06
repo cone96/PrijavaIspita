@@ -11,14 +11,14 @@ create table student (
     UNIQUE (br_ind)
 );
 
-
 create table ispitni_rok (
     id int AUTO_INCREMENT PRIMARY KEY,
     naziv varchar(20) not null,
     datum_pocetka date not null,
-    datum_zavrsetka date not null
+    datum_zavrsetka date not null,
+    datum_pocetka_prijave date not null,
+    datum_zavrsetka_prijave date not null
 );
-
 
 create table sala (
     id int AUTO_INCREMENT PRIMARY KEY,
@@ -27,26 +27,35 @@ create table sala (
     UNIQUE (oznaka)
 );
 
-
 create table ispit (
     id int AUTO_INCREMENT PRIMARY KEY,
     naziv varchar(50) not null,
     termin datetime not null,
     ispitni_rok_id int not null,
-    sala_id int not null,
+    nastavnik varchar(60) not null,
     broj_prijavljenih int not null default 0,
-    FOREIGN KEY (ispitni_rok_id) REFERENCES ispitni_rok(id),
-	FOREIGN KEY (sala_id) REFERENCES sala(id)
+    FOREIGN KEY (ispitni_rok_id) REFERENCES ispitni_rok(id)
+);
+
+-- Sale dodeljene ispitu (veza M:N). Kapacitet ispita = zbir kapaciteta njegovih sala.
+create table ispit_sala (
+    ispit_id int not null,
+    sala_id int not null,
+    PRIMARY KEY (ispit_id, sala_id),
+    FOREIGN KEY (ispit_id) REFERENCES ispit(id),
+    FOREIGN KEY (sala_id) REFERENCES sala(id)
 );
 
 create table prijava (
 	id int AUTO_INCREMENT PRIMARY KEY,
     student_id int not null,
     ispit_id int not null,
+    sala_id int null,
     datum_prijave datetime not null default CURRENT_TIMESTAMP,
     naknada decimal(10,2) not null default 1300.00,
     status_prijave varchar(20) NOT null default 'PRIJAVLJEN',
     datum_odjave datetime null,
 	FOREIGN KEY (student_id) REFERENCES student(id),
-	FOREIGN KEY (ispit_id) REFERENCES ispit(id)
+	FOREIGN KEY (ispit_id) REFERENCES ispit(id),
+    FOREIGN KEY (sala_id) REFERENCES sala(id)
 );

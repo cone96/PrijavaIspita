@@ -3,6 +3,8 @@ package nemanjav.soa_a.service;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 import java.util.List;
 import nemanjav.soa_a.dao.IspitDAO;
 import nemanjav.soa_a.dao.ResourcesManager;
@@ -64,7 +66,17 @@ public class IspitService {
     }
 
 
+    private void proveriSale(Ispit ispit) {
+        if (ispit.getSaleIds() == null || ispit.getSaleIds().isEmpty()) {
+            throw new WebApplicationException(
+                    "Ispit mora imati bar jednu salu.",
+                    Response.Status.BAD_REQUEST
+            );
+        }
+    }
+
     public void insert(Ispit ispit) throws SQLException {
+        proveriSale(ispit);
 
         try (Connection con = ResourcesManager.getConnection()) {
             con.setAutoCommit(false);
@@ -82,6 +94,7 @@ public class IspitService {
     }
 
     public boolean update(Ispit ispit) throws SQLException {
+        proveriSale(ispit);
 
         try (Connection con = ResourcesManager.getConnection()) {
             con.setAutoCommit(false);

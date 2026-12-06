@@ -61,7 +61,8 @@ public class PrijavaRest {
                 datumPrijave,
                 prijava.getNaknada(),
                 prijava.getStatusPrijave(),
-                datumOdjave
+                datumOdjave,
+                prijava.getSalaId()
         );
     }
 }

@@ -11,6 +11,7 @@ import java.util.List;
 import nemanjav.soa_a.data.Ispit;
 import nemanjav.soa_a.dto.IspitDTO;
 import nemanjav.soa_a.service.IspitService;
+import nemanjav.soa_a.service.RasporedService;
 
 @Path("/ispiti")
 @Produces(MediaType.APPLICATION_JSON)
@@ -18,9 +19,9 @@ import nemanjav.soa_a.service.IspitService;
 public class IspitRest {
 
     private final IspitService ispitService = new IspitService();
+    private final RasporedService rasporedService = new RasporedService();
 
     // GET /ispiti
-
     @GET
     public List<IspitDTO> getAll(
             @QueryParam("ispitniRokId") Integer ispitniRokId)
@@ -107,6 +108,23 @@ public class IspitRest {
         return Response.noContent().build();
     }
 
+    // GET /ispiti/{id}/raspored
+    @GET
+    @Path("/{id}/raspored")
+    public Response getRaspored(@PathParam("id") int id) throws SQLException {
+
+        return Response.ok(rasporedService.getRaspored(id)).build();
+    }
+
+    // GET /ispiti/{id}/prijavljeni
+    @GET
+    @Path("/{id}/prijavljeni")
+    public Response getPrijavljeni(@PathParam("id") int id)
+            throws SQLException {
+
+        return Response.ok(rasporedService.getPrijavljeni(id)).build();
+    }
+
     // Konverzija Ispit -> IspitDTO
     private IspitDTO toDTO(Ispit ispit) {
 
@@ -115,8 +133,9 @@ public class IspitRest {
                 ispit.getNaziv(),
                 ispit.getTermin().toString(),
                 ispit.getIspitniRokId(),
-                ispit.getSalaId(),
-                ispit.getBrojPrijavljenih()
+                ispit.getNastavnik(),
+                ispit.getBrojPrijavljenih(),
+                ispit.getSaleIds()
         );
     }
 
@@ -128,7 +147,8 @@ public class IspitRest {
         ispit.setNaziv(dto.getNaziv());
         ispit.setTermin(LocalDateTime.parse(dto.getTermin()));
         ispit.setIspitniRokId(dto.getIspitniRokId());
-        ispit.setSalaId(dto.getSalaId());
+        ispit.setNastavnik(dto.getNastavnik());
+        ispit.setSaleIds(dto.getSaleIds());
 
         ispit.setBrojPrijavljenih(0);
 

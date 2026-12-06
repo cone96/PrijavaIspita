@@ -13,6 +13,8 @@ public class Prijava {
     private BigDecimal naknada;
     private String statusPrijave;
     private LocalDateTime datumOdjave;
+    // Sala u koju je student raspoređen (null dok sala nije dodeljena).
+    private Integer salaId;
 
     public Prijava() {
         
@@ -55,6 +57,10 @@ public class Prijava {
         return datumOdjave;
     }
 
+    public Integer getSalaId() {
+        return salaId;
+    }
+
     public void setId(int id) {
         this.id = id;
     }
@@ -81,6 +87,10 @@ public class Prijava {
 
     public void setDatumOdjave(LocalDateTime datumOdjave) {
         this.datumOdjave = datumOdjave;
+    }
+    
+    public void setSalaId(Integer salaId) {
+        this.salaId = salaId;
     }
 
     @Override

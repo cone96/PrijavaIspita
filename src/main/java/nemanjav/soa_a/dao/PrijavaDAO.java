@@ -8,7 +8,10 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
 import nemanjav.soa_a.data.Prijava;
+import nemanjav.soa_a.data.PrijavljeniStudent;
 
 public class PrijavaDAO {
 
@@ -99,6 +102,9 @@ public class PrijavaDAO {
                                     : null
                     );
 
+                    int salaId = rs.getInt("sala_id");
+                    prijava.setSalaId(rs.wasNull() ? null : salaId);
+
                     return prijava;
                 }
             }
@@ -136,6 +142,9 @@ public class PrijavaDAO {
                             : null
                     );
 
+                    int salaId = rs.getInt("sala_id");
+                    prijava.setSalaId(rs.wasNull() ? null : salaId);
+
                     return prijava;
                 }
             }
@@ -150,8 +159,8 @@ public class PrijavaDAO {
 
         String sql = "INSERT INTO prijava "
                    + "(student_id, ispit_id, datum_prijave, "
-                   + "naknada, status_prijave, datum_odjave) "
-                   + "VALUES (?, ?, ?, ?, ?, ?)";
+                   + "naknada, status_prijave, datum_odjave, sala_id) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement ps = con.prepareStatement(
                 sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -168,6 +177,12 @@ public class PrijavaDAO {
             } else {
                 ps.setTimestamp(6,
                         Timestamp.valueOf(prijava.getDatumOdjave()));
+            }
+
+            if (prijava.getSalaId() == null) {
+                ps.setNull(7, Types.INTEGER);
+            } else {
+                ps.setInt(7, prijava.getSalaId());
             }
 
             ps.executeUpdate();
@@ -197,5 +212,52 @@ public class PrijavaDAO {
 
             return ps.executeUpdate();
         }
+    }
+
+    // Aktivne prijave ispita sa podacima o studentu i sali,
+    // sortirane po prezimenu, imenu i id-ju studenta.
+    public List<PrijavljeniStudent> getAktivniByIspit(Connection con,
+                                                      int ispitId)
+            throws SQLException {
+
+        String sql = "SELECT p.id AS prijava_id, p.student_id, "
+                   + "st.ime, st.prezime, st.br_ind, "
+                   + "p.sala_id, sa.oznaka AS sala_oznaka, p.datum_prijave "
+                   + "FROM prijava p "
+                   + "JOIN student st ON st.id = p.student_id "
+                   + "LEFT JOIN sala sa ON sa.id = p.sala_id "
+                   + "WHERE p.ispit_id = ? AND p.status_prijave = 'PRIJAVLJEN' "
+                   + "ORDER BY st.prezime, st.ime, st.id";
+
+        List<PrijavljeniStudent> rezultat = new ArrayList<>();
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, ispitId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    PrijavljeniStudent pr = new PrijavljeniStudent();
+
+                    pr.setPrijavaId(rs.getInt("prijava_id"));
+                    pr.setStudentId(rs.getInt("student_id"));
+                    pr.setIme(rs.getString("ime"));
+                    pr.setPrezime(rs.getString("prezime"));
+                    pr.setBrInd(rs.getString("br_ind"));
+
+                    int salaId = rs.getInt("sala_id");
+                    pr.setSalaId(rs.wasNull() ? null : salaId);
+                    pr.setSalaOznaka(rs.getString("sala_oznaka"));
+
+                    pr.setDatumPrijave(
+                            rs.getTimestamp("datum_prijave").toLocalDateTime());
+
+                    rezultat.add(pr);
+                }
+            }
+        }
+
+        return rezultat;
     }
 }
