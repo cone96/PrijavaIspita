@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.net.URI;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
+import nemanjav.soa_a.dao.ResourcesManager;
 import nemanjav.soa_a.rest.RestApplication;
 
 /**
@@ -20,6 +21,8 @@ public class SOA_A {
 
     public static void main(String[] args) throws IOException {
 
+        ResourcesManager.init();
+
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(
             URI.create(BASE_URI),
             new RestApplication()
@@ -31,5 +34,6 @@ public class SOA_A {
         System.in.read();
 
         server.shutdownNow();
+        ResourcesManager.close();
     }
 }

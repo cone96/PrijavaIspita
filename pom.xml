@@ -58,6 +58,13 @@
             <version>9.2.0</version>
         </dependency>
 
+        <!-- Pul konekcija -->
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>5.1.0</version>
+        </dependency>
+
     </dependencies>
 
     <build>
