@@ -53,7 +53,7 @@ public class IspitRest {
         Ispit ispit = ispitService.getById(id);
 
         if (ispit == null) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            throw new NotFoundException("Ispit ne postoji.");
         }
 
         return Response.ok(toDTO(ispit)).build();
@@ -86,7 +86,7 @@ public class IspitRest {
         boolean izmenjen = ispitService.update(ispit);
 
         if (!izmenjen) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            throw new NotFoundException("Ispit ne postoji.");
         }
 
         Ispit izmenjeniIspit = ispitService.getById(id);
@@ -102,7 +102,7 @@ public class IspitRest {
         boolean obrisan = ispitService.delete(id);
 
         if (!obrisan) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            throw new NotFoundException("Ispit ne postoji.");
         }
 
         return Response.noContent().build();

@@ -49,7 +49,7 @@ public class StudentRest {
         Student student = studentService.getById(id);
 
         if (student == null) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            throw new NotFoundException("Student ne postoji.");
         }
 
         return Response.ok(toDTO(student)).build();
@@ -82,7 +82,7 @@ public class StudentRest {
         boolean izmenjen = studentService.update(student);
 
         if (!izmenjen) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            throw new NotFoundException("Student ne postoji.");
         }
 
         return Response.ok(toDTO(student)).build();
@@ -97,7 +97,7 @@ public class StudentRest {
         boolean obrisan = studentService.delete(id);
 
         if (!obrisan) {
-            return Response.status(Response.Status.NOT_FOUND).build();
+            throw new NotFoundException("Student ne postoji.");
         }
 
         return Response.noContent().build();
