@@ -1,27 +1,27 @@
-
 package nemanjav.soa_a.data;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-
 public class Ispit {
+
     private int id;
     private String naziv;
     private LocalDateTime termin;
     private int ispitniRokId;
     private String nastavnik;
     private int brojPrijavljenih;
+    private long version;
+
     // Sale dodeljene ispitu (tabela ispit_sala).
     private List<Integer> saleIds = new ArrayList<>();
-    
+
     public Ispit() {
-        
     }
 
-    public Ispit(String naziv, LocalDateTime termin, int ispitniRokId, 
-            String nastavnik, int brojPrijavljenih) {
+    public Ispit(String naziv, LocalDateTime termin, int ispitniRokId,
+                 String nastavnik, int brojPrijavljenih) {
         this.naziv = naziv;
         this.termin = termin;
         this.ispitniRokId = ispitniRokId;
@@ -52,7 +52,7 @@ public class Ispit {
     public int getBrojPrijavljenih() {
         return brojPrijavljenih;
     }
-    
+
     public List<Integer> getSaleIds() {
         return saleIds;
     }
@@ -85,12 +85,19 @@ public class Ispit {
         this.saleIds = (saleIds != null) ? saleIds : new ArrayList<>();
     }
 
+    public long getVersion() {
+        return version;
+    }
+
+    public void setVersion(long version) {
+        this.version = version;
+    }
+
     @Override
-   public String toString() {
+    public String toString() {
         return "Ispit{" + "id=" + id + ", naziv=" + naziv + ", termin=" + termin
                 + ", ispitniRokId=" + ispitniRokId + ", nastavnik=" + nastavnik
                 + ", brojPrijavljenih=" + brojPrijavljenih
                 + ", saleIds=" + saleIds + '}';
     }
-    
 }

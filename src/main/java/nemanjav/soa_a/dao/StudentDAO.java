@@ -36,6 +36,7 @@ public class StudentDAO {
                 student.setPrezime(rs.getString("prezime"));
                 student.setBrInd(rs.getString("br_ind"));
                 student.setStanjeRacuna(rs.getBigDecimal("stanje_racuna"));
+                student.setVersion(rs.getLong("version"));
 
                 studenti.add(student);
             }
@@ -62,6 +63,7 @@ public class StudentDAO {
                     student.setPrezime(rs.getString("prezime"));
                     student.setBrInd(rs.getString("br_ind"));
                     student.setStanjeRacuna(rs.getBigDecimal("stanje_racuna"));
+                    student.setVersion(rs.getLong("version"));
 
                     return student;
                 }
@@ -93,6 +95,7 @@ public class StudentDAO {
                     student.setStanjeRacuna(
                             rs.getBigDecimal("stanje_racuna")
                     );
+                    student.setVersion(rs.getLong("version"));
 
                     return student;
                 }
@@ -126,7 +129,8 @@ public class StudentDAO {
     
     public int update(Connection con, Student student) throws SQLException {
         String sql = "UPDATE student SET ime = ?, prezime = ?, "
-                   + "br_ind = ?, stanje_racuna = ? WHERE id = ?";
+                   + "br_ind = ?, stanje_racuna = ?, version = version + 1 "
+                   + "WHERE id = ?";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
 
@@ -146,7 +150,8 @@ public class StudentDAO {
             throws SQLException {
 
         String sql = "UPDATE student "
-                   + "SET stanje_racuna = stanje_racuna - ? "
+                   + "SET stanje_racuna = stanje_racuna - ?, "
+                   + "version = version + 1 "
                    + "WHERE id = ? AND stanje_racuna >= ?";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -165,7 +170,8 @@ public class StudentDAO {
             throws SQLException {
 
         String sql = "UPDATE student "
-                   + "SET stanje_racuna = stanje_racuna + ? "
+                   + "SET stanje_racuna = stanje_racuna + ?, "
+                   + "version = version + 1 "
                    + "WHERE id = ?";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -188,4 +194,44 @@ public class StudentDAO {
         }
     }
 
+    // Samo za verziju bez zaštite: upis vrednosti koja je izračunata u Javi
+    // iz ranije pročitanog stanja (read-modify-write, podložno lost update-u).
+    public int setStanjeRacuna(Connection con, int studentId,
+                               java.math.BigDecimal novoStanje)
+            throws SQLException {
+
+        String sql = "UPDATE student "
+                   + "SET stanje_racuna = ?, version = version + 1 "
+                   + "WHERE id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setBigDecimal(1, novoStanje);
+            ps.setInt(2, studentId);
+
+            return ps.executeUpdate();
+        }
+    }
+
+    // Optimističko zaključavanje: zaduženje uspeva samo ako se verzija reda
+    // nije promenila od čitanja. Vraća 0 kada je neko drugi već menjao red.
+    public int debitBalanceVersioned(Connection con, int studentId,
+                                     java.math.BigDecimal amount,
+                                     long ocekivanaVerzija)
+            throws SQLException {
+
+        String sql = "UPDATE student "
+                   + "SET stanje_racuna = stanje_racuna - ?, "
+                   + "version = version + 1 "
+                   + "WHERE id = ? AND version = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setBigDecimal(1, amount);
+            ps.setInt(2, studentId);
+            ps.setLong(3, ocekivanaVerzija);
+
+            return ps.executeUpdate();
+        }
+    }
 }

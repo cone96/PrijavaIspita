@@ -17,6 +17,7 @@ public class Student {
     private String prezime;
     private String brInd;
     private BigDecimal stanjeRacuna;
+    private long version;
     
     public Student() {
         
@@ -67,6 +68,14 @@ public class Student {
 
     public void setStanjeRacuna(BigDecimal stanjeRacuna) {
         this.stanjeRacuna = stanjeRacuna;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    public void setVersion(long version) {
+        this.version = version;
     }
 
     @Override

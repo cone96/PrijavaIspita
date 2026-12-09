@@ -22,6 +22,7 @@ public class IspitDAO {
         ispit.setIspitniRokId(rs.getInt("ispitni_rok_id"));
         ispit.setNastavnik(rs.getString("nastavnik"));
         ispit.setBrojPrijavljenih(rs.getInt("broj_prijavljenih"));
+        ispit.setVersion(rs.getLong("version"));
 
         return ispit;
     }
@@ -187,7 +188,7 @@ public class IspitDAO {
     public int update(Connection con, Ispit ispit) throws SQLException {
         String sql = "UPDATE ispit "
                    + "SET naziv = ?, termin = ?, ispitni_rok_id = ?, "
-                   + "nastavnik = ? "
+                   + "nastavnik = ?, version = version + 1 "
                    + "WHERE id = ?";
 
         int izmenjeno;
@@ -213,7 +214,8 @@ public class IspitDAO {
     public int incrementBrojPrijavljenih(Connection con, int ispitId,
                                          int kapacitet) throws SQLException {
         String sql = "UPDATE ispit "
-                   + "SET broj_prijavljenih = broj_prijavljenih + 1 "
+                   + "SET broj_prijavljenih = broj_prijavljenih + 1, "
+                   + "version = version + 1 "
                    + "WHERE id = ? AND broj_prijavljenih < ?";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -226,7 +228,8 @@ public class IspitDAO {
     public int decrementBrojPrijavljenih(Connection con, int ispitId)
             throws SQLException {
         String sql = "UPDATE ispit "
-                   + "SET broj_prijavljenih = broj_prijavljenih - 1 "
+                   + "SET broj_prijavljenih = broj_prijavljenih - 1, "
+                   + "version = version + 1 "
                    + "WHERE id = ? AND broj_prijavljenih > 0";
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -243,6 +246,40 @@ public class IspitDAO {
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
+            return ps.executeUpdate();
+        }
+    }
+
+    // Samo za verziju bez zaštite: upis vrednosti izračunate u Javi iz ranije
+    // pročitanog brojača (read-modify-write, podložno lost update-u).
+    public int setBrojPrijavljenih(Connection con, int ispitId, int vrednost)
+            throws SQLException {
+
+        String sql = "UPDATE ispit "
+                   + "SET broj_prijavljenih = ?, version = version + 1 "
+                   + "WHERE id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, vrednost);
+            ps.setInt(2, ispitId);
+            return ps.executeUpdate();
+        }
+    }
+
+    // Optimističko zaključavanje: uvećanje uspeva samo ako se verzija reda
+    // nije promenila od čitanja. Vraća 0 kada je neko drugi već menjao red.
+    public int incrementBrojPrijavljenihVersioned(Connection con, int ispitId,
+                                                  long ocekivanaVerzija)
+            throws SQLException {
+
+        String sql = "UPDATE ispit "
+                   + "SET broj_prijavljenih = broj_prijavljenih + 1, "
+                   + "version = version + 1 "
+                   + "WHERE id = ? AND version = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, ispitId);
+            ps.setLong(2, ocekivanaVerzija);
             return ps.executeUpdate();
         }
     }
