@@ -11,12 +11,14 @@ import java.time.format.DateTimeFormatter;
 import nemanjav.soa_a.data.Prijava;
 import nemanjav.soa_a.dto.PrijavaDTO;
 import nemanjav.soa_a.service.PrijavaService;
+import nemanjav.soa_a.service.PrijavaServiceFactory;
 
 @Path("/prijave")
 @Consumes(MediaType.APPLICATION_JSON)
 public class PrijavaRest {
 
-    private final PrijavaService prijavaService = new PrijavaService();
+    private final PrijavaService prijavaService =
+            PrijavaServiceFactory.get();
 
     @POST
     public Response prijaviIspit(PrijavaDTO dto) throws Exception {

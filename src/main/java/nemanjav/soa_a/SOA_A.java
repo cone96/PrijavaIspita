@@ -10,6 +10,7 @@ import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
 import nemanjav.soa_a.dao.ResourcesManager;
 import nemanjav.soa_a.rest.RestApplication;
+import nemanjav.soa_a.service.PrijavaServiceFactory;
 
 /**
  *
@@ -22,6 +23,8 @@ public class SOA_A {
     public static void main(String[] args) throws IOException {
 
         ResourcesManager.init();
+        PrijavaServiceFactory.get();
+        System.out.println("Prijava: " + PrijavaServiceFactory.opis());
 
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(
             URI.create(BASE_URI),
