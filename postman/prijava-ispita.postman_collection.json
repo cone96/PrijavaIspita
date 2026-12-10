@@ -1,0 +1,805 @@
+{
+  "info": {
+    "name": "Prijava ispita",
+    "description": "Ista kolekcija se pokrece nad Delom A i Delom B (menja se samo baseUrl).\n\nPRE POKRETANJA: u bazi moraju postojati ispitni rok (id = rokId) sa periodom prijavljivanja koji obuhvata danasnji datum, i dve sale (id = sala1, sala2). Za sale i rokove ne postoji REST endpoint, pa se unose SQL-om:\n\nINSERT INTO sala (oznaka, kapacitet) VALUES ('A1', 28), ('A2', 28);\nINSERT INTO ispitni_rok (naziv, datum_pocetka, datum_zavrsetka, datum_pocetka_prijave, datum_zavrsetka_prijave) VALUES ('Januarski', '2027-01-15', '2027-01-31', '2026-12-01', '2027-01-10');\n\nPokretanje: Collection -> Run, redosled zahteva je bitan (id-jevi se prenose preko collection varijabli). Termin ispita se racuna kao 'danas + 30 dana' (dalje od roka za odjavu od 4 dana).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Studenti",
+      "item": [
+        {
+          "name": "Create student",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// br_ind je VARCHAR(10): '2026/' + tacno 5 cifara = 10 znakova",
+                  "pm.collectionVariables.set(\"brInd\", \"2026/\" + String(Math.floor(Math.random()*100000)).padStart(5, \"0\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ima id\", () => pm.expect(j.id).to.be.above(0));",
+                  "pm.collectionVariables.set(\"studentId\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Test\",\n  \"prezime\": \"Student\",\n  \"brInd\": \"{{brInd}}\",\n  \"stanjeRacuna\": 5000.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get student by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Stanje 5000\", () => pm.expect(Number(pm.response.json().stanjeRacuna)).to.eql(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti",
+                "{{studentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List students",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update student",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prezime izmenjeno\", () => pm.expect(pm.response.json().prezime).to.eql(\"Izmenjen\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti",
+                "{{studentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Test\",\n  \"prezime\": \"Izmenjen\",\n  \"brInd\": \"{{brInd}}\",\n  \"stanjeRacuna\": 5000.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get student - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Ispiti",
+      "item": [
+        {
+          "name": "Create exam",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(Date.now() + 30*24*3600*1000);",
+                  "pm.collectionVariables.set(\"termin\", d.toISOString().slice(0,19));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Dve sale\", () => pm.expect(j.saleIds.length).to.eql(2));",
+                  "pm.test(\"Nastavnik\", () => pm.expect(j.nastavnik).to.eql(\"Jovan Jovanovic\"));",
+                  "pm.collectionVariables.set(\"ispitId\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Baze podataka\",\n  \"termin\": \"{{termin}}\",\n  \"ispitniRokId\": {{rokId}},\n  \"nastavnik\": \"Jovan Jovanovic\",\n  \"saleIds\": [{{sala1}}, {{sala2}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create exam without halls - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Bez sale\",\n  \"termin\": \"{{termin}}\",\n  \"ispitniRokId\": {{rokId}},\n  \"nastavnik\": \"Niko\",\n  \"saleIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get exam by id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"brojPrijavljenih 0\", () => pm.expect(pm.response.json().brojPrijavljenih).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti/{{ispitId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti",
+                "{{ispitId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List exams by rok",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti?ispitniRokId={{rokId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ],
+              "query": [
+                {
+                  "key": "ispitniRokId",
+                  "value": "{{rokId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get exam - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Prijave",
+      "item": [
+        {
+          "name": "Register for exam",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Status PRIJAVLJEN\", () => pm.expect(j.statusPrijave).to.eql(\"PRIJAVLJEN\"));",
+                  "pm.test(\"Naknada 1300\", () => pm.expect(Number(j.naknada)).to.eql(1300));",
+                  "pm.test(\"Dodeljena sala\", () => pm.expect(j.salaId).to.not.be.null);",
+                  "pm.collectionVariables.set(\"prijavaId\", j.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/prijave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prijave"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{studentId}},\n  \"ispitId\": {{ispitId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Register again - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/prijave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prijave"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{studentId}},\n  \"ispitId\": {{ispitId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Register unknown student - 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/prijave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prijave"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": 999999,\n  \"ispitId\": {{ispitId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Student balance after registration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Stanje 3700\", () => pm.expect(Number(pm.response.json().stanjeRacuna)).to.eql(3700));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti",
+                "{{studentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seating by hall",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"1 prijavljen\", () => pm.expect(j.ukupnoPrijavljenih).to.eql(1));",
+                  "pm.test(\"Kapacitet je zbir sala\", () => pm.expect(j.ukupanKapacitet).to.be.above(0));",
+                  "pm.test(\"Sale u odgovoru\", () => pm.expect(j.sale.length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti/{{ispitId}}/raspored",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti",
+                "{{ispitId}}",
+                "raspored"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Attendee list for teacher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"1 student\", () => pm.expect(j.studenti.length).to.eql(1));",
+                  "pm.test(\"Nastavnik\", () => pm.expect(j.nastavnik).to.eql(\"Jovan Jovanovic\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti/{{ispitId}}/prijavljeni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti",
+                "{{ispitId}}",
+                "prijavljeni"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Seating - exam not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti/999999/raspored",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti",
+                "999999",
+                "raspored"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deregister",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status ODJAVLJEN\", () => pm.expect(pm.response.json().statusPrijave).to.eql(\"ODJAVLJEN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/prijave/{{prijavaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prijave",
+                "{{prijavaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deregister again - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/prijave/{{prijavaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prijave",
+                "{{prijavaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Student balance after refund",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Stanje vraceno na 5000\", () => pm.expect(Number(pm.response.json().stanjeRacuna)).to.eql(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti",
+                "{{studentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Attendee list after deregistration",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"0 studenata\", () => pm.expect(pm.response.json().studenti.length).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti/{{ispitId}}/prijavljeni",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti",
+                "{{ispitId}}",
+                "prijavljeni"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "rokId",
+      "value": "1"
+    },
+    {
+      "key": "sala1",
+      "value": "1"
+    },
+    {
+      "key": "sala2",
+      "value": "2"
+    },
+    {
+      "key": "studentId",
+      "value": ""
+    },
+    {
+      "key": "ispitId",
+      "value": ""
+    },
+    {
+      "key": "prijavaId",
+      "value": ""
+    },
+    {
+      "key": "brInd",
+      "value": ""
+    },
+    {
+      "key": "termin",
+      "value": ""
+    }
+  ]
+}
