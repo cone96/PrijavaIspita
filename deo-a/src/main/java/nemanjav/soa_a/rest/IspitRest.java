@@ -9,7 +9,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import nemanjav.soa_a.data.Ispit;
+import nemanjav.soa_a.data.PageResult;
 import nemanjav.soa_a.dto.IspitDTO;
+import nemanjav.soa_a.dto.PageDTO;
 import nemanjav.soa_a.service.IspitService;
 import nemanjav.soa_a.service.RasporedService;
 
@@ -21,29 +23,28 @@ public class IspitRest {
     private final IspitService ispitService = new IspitService();
     private final RasporedService rasporedService = new RasporedService();
 
-    // GET /ispiti
+    // GET /ispiti?ispitniRokId=&page=&size=
     @GET
-    public List<IspitDTO> getAll(
-            @QueryParam("ispitniRokId") Integer ispitniRokId)
+    public PageDTO<IspitDTO> getAll(
+            @QueryParam("ispitniRokId") Integer ispitniRokId,
+            @QueryParam("page") Integer page,
+            @QueryParam("size") Integer size)
             throws SQLException {
 
-        List<Ispit> ispiti;
+        PageParams params = PageParams.of(page, size);
 
-        if (ispitniRokId == null) {
-            ispiti = ispitService.getAll();
-        } else {
-            ispiti = ispitService.getByIspitniRok(ispitniRokId);
+        PageResult<Ispit> rezultat = ispitService.getPage(
+                ispitniRokId, params.page, params.size);
+
+        List<IspitDTO> content = new ArrayList<>();
+
+        for (Ispit ispit : rezultat.content()) {
+            content.add(toDTO(ispit));
         }
 
-        List<IspitDTO> rezultat = new ArrayList<>();
-
-        for (Ispit ispit : ispiti) {
-            rezultat.add(toDTO(ispit));
-        }
-
-        return rezultat;
+        return new PageDTO<>(content, rezultat.page(), rezultat.size(),
+                rezultat.totalElements(), rezultat.totalPages());
     }
-
 
     // GET /ispiti/{id}
     @GET
@@ -63,6 +64,8 @@ public class IspitRest {
     @POST
     public Response insert(IspitDTO dto) throws SQLException {
 
+        RequestValidator.validate(dto);
+
         Ispit ispit = toIspit(dto);
 
         ispit.setBrojPrijavljenih(0);
@@ -79,6 +82,8 @@ public class IspitRest {
     @Path("/{id}")
     public Response update(@PathParam("id") int id,
                            IspitDTO dto) throws SQLException {
+
+        RequestValidator.validate(dto);
 
         Ispit ispit = toIspit(dto);
         ispit.setId(id);

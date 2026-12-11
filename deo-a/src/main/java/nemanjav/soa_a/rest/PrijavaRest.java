@@ -23,6 +23,8 @@ public class PrijavaRest {
     @POST
     public Response prijaviIspit(PrijavaDTO dto) throws Exception {
 
+        RequestValidator.validate(dto);
+
         Prijava prijava = prijavaService.prijaviIspit(
                 dto.getStudentId(),
                 dto.getIspitId()

@@ -11,7 +11,9 @@ import jakarta.ws.rs.core.UriBuilder;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import nemanjav.soa_a.data.PageResult;
 import nemanjav.soa_a.data.Student;
+import nemanjav.soa_a.dto.PageDTO;
 import nemanjav.soa_a.dto.StudentDTO;
 import nemanjav.soa_a.service.StudentService;
 
@@ -26,18 +28,25 @@ public class StudentRest {
 
     private final StudentService studentService = new StudentService();
 
-    // GET /api/studenti
+    // GET /api/studenti?page=&size=
     @GET
-    public List<StudentDTO> getAll() throws SQLException {
+    public PageDTO<StudentDTO> getAll(@QueryParam("page") Integer page,
+                                      @QueryParam("size") Integer size)
+            throws SQLException {
 
-        List<Student> studenti = studentService.getAll();
-        List<StudentDTO> rezultat = new ArrayList<>();
+        PageParams params = PageParams.of(page, size);
 
-        for (Student student : studenti) {
-            rezultat.add(toDTO(student));
+        PageResult<Student> rezultat =
+                studentService.getPage(params.page, params.size);
+
+        List<StudentDTO> content = new ArrayList<>();
+
+        for (Student student : rezultat.content()) {
+            content.add(toDTO(student));
         }
 
-        return rezultat;
+        return new PageDTO<>(content, rezultat.page(), rezultat.size(),
+                rezultat.totalElements(), rezultat.totalPages());
     }
 
     // GET /api/studenti/{id}
@@ -59,6 +68,8 @@ public class StudentRest {
     @POST
     public Response insert(StudentDTO dto) throws SQLException {
 
+        RequestValidator.validate(dto);
+
         Student student = toStudent(dto);
 
         studentService.insert(student);
@@ -75,6 +86,8 @@ public class StudentRest {
     @Path("/{id}")
     public Response update(@PathParam("id") int id, StudentDTO dto)
             throws SQLException {
+
+        RequestValidator.validate(dto);
 
         Student student = toStudent(dto);
         student.setId(id);
