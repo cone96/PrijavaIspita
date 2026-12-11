@@ -19,30 +19,47 @@ import nemanjav.soa_a.data.Student;
  */
 public class StudentDAO {
 
-    public List<Student> getAll(Connection con) throws SQLException {
+    // Jedna stranica studenata, stabilno sortirana po id-ju.
+    public List<Student> getPage(Connection con, int limit, int offset)
+            throws SQLException {
 
-        String sql = "SELECT * FROM student";
+        String sql = "SELECT * FROM student ORDER BY id LIMIT ? OFFSET ?";
 
         List<Student> studenti = new ArrayList<>();
 
-        try (PreparedStatement ps = con.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
-            while (rs.next()) {
-                Student student = new Student();
+            ps.setInt(1, limit);
+            ps.setInt(2, offset);
 
-                student.setId(rs.getInt("id"));
-                student.setIme(rs.getString("ime"));
-                student.setPrezime(rs.getString("prezime"));
-                student.setBrInd(rs.getString("br_ind"));
-                student.setStanjeRacuna(rs.getBigDecimal("stanje_racuna"));
-                student.setVersion(rs.getLong("version"));
+            try (ResultSet rs = ps.executeQuery()) {
 
-                studenti.add(student);
+                while (rs.next()) {
+                    Student student = new Student();
+
+                    student.setId(rs.getInt("id"));
+                    student.setIme(rs.getString("ime"));
+                    student.setPrezime(rs.getString("prezime"));
+                    student.setBrInd(rs.getString("br_ind"));
+                    student.setStanjeRacuna(rs.getBigDecimal("stanje_racuna"));
+                    student.setVersion(rs.getLong("version"));
+
+                    studenti.add(student);
+                }
             }
         }
 
         return studenti;
+    }
+
+    public long count(Connection con) throws SQLException {
+
+        try (PreparedStatement ps =
+                     con.prepareStatement("SELECT COUNT(*) FROM student");
+             ResultSet rs = ps.executeQuery()) {
+
+            return rs.next() ? rs.getLong(1) : 0;
+        }
     }
 
     public Student getById(Connection con, int id) throws SQLException {

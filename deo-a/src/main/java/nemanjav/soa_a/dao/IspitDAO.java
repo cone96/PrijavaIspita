@@ -70,26 +70,6 @@ public class IspitDAO {
         }
     }
 
-    public List<Ispit> getAll(Connection con) throws SQLException {
-        String sql = "SELECT * FROM ispit";
-
-        List<Ispit> ispiti = new ArrayList<>();
-
-        try (PreparedStatement ps = con.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                ispiti.add(mapIspit(rs));
-            }
-        }
-
-        for (Ispit ispit : ispiti) {
-            ucitajSale(con, ispit);
-        }
-
-        return ispiti;
-    }
-
     public Ispit getById(Connection con, int id) throws SQLException {
         String sql = "SELECT * FROM ispit WHERE id = ?";
 
@@ -112,15 +92,26 @@ public class IspitDAO {
         return ispit;
     }
 
-    public List<Ispit> getByIspitniRok(Connection con, int ispitniRokId)
-            throws SQLException {
+    // Jedna stranica ispita, opciono filtrirana po ispitnom roku
+    // (ispitniRokId == null znači bez filtera), sortirana po id-ju.
+    public List<Ispit> getPage(Connection con, Integer ispitniRokId,
+                               int limit, int offset) throws SQLException {
 
-        String sql = "SELECT * FROM ispit WHERE ispitni_rok_id = ?";
+        String sql = "SELECT * FROM ispit "
+                   + (ispitniRokId != null ? "WHERE ispitni_rok_id = ? " : "")
+                   + "ORDER BY id LIMIT ? OFFSET ?";
 
         List<Ispit> ispiti = new ArrayList<>();
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, ispitniRokId);
+            int i = 1;
+
+            if (ispitniRokId != null) {
+                ps.setInt(i++, ispitniRokId);
+            }
+
+            ps.setInt(i++, limit);
+            ps.setInt(i, offset);
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -134,6 +125,24 @@ public class IspitDAO {
         }
 
         return ispiti;
+    }
+
+    public long count(Connection con, Integer ispitniRokId)
+            throws SQLException {
+
+        String sql = "SELECT COUNT(*) FROM ispit "
+                   + (ispitniRokId != null ? "WHERE ispitni_rok_id = ?" : "");
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            if (ispitniRokId != null) {
+                ps.setInt(1, ispitniRokId);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0;
+            }
+        }
     }
 
     public Ispit getByIdForUpdate(Connection con, int id) throws SQLException {

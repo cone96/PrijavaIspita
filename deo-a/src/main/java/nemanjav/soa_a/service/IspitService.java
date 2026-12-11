@@ -9,26 +9,11 @@ import java.util.List;
 import nemanjav.soa_a.dao.IspitDAO;
 import nemanjav.soa_a.dao.ResourcesManager;
 import nemanjav.soa_a.data.Ispit;
+import nemanjav.soa_a.data.PageResult;
 
 public class IspitService {
 
     private final IspitDAO ispitDAO = new IspitDAO();
-
-    public List<Ispit> getAll() throws SQLException {
-
-        try (Connection con = ResourcesManager.getConnection()) {
-            con.setAutoCommit(false);
-
-            try {
-                List<Ispit> ispiti = ispitDAO.getAll(con);
-                con.commit();
-                return ispiti;
-            } catch (SQLException e) {
-                con.rollback();
-                throw e;
-            }
-        }
-    }
 
     public Ispit getById(int id) throws SQLException {
 
@@ -46,25 +31,29 @@ public class IspitService {
         }
     }
     
-    public List<Ispit> getByIspitniRok(int ispitniRokId)
+    public PageResult<Ispit> getPage(Integer ispitniRokId, int page, int size)
             throws SQLException {
 
         try (Connection con = ResourcesManager.getConnection()) {
             con.setAutoCommit(false);
 
             try {
-                List<Ispit> ispiti = ispitDAO.getByIspitniRok(con, ispitniRokId);
+                // Broj i sadržaj stranice čitaju se u istoj transakciji.
+                long ukupno = ispitDAO.count(con, ispitniRokId);
+
+                List<Ispit> ispiti = ispitDAO.getPage(
+                        con, ispitniRokId, size, page * size);
 
                 con.commit();
-                return ispiti;
 
-            } catch (SQLException e) {
+                return new PageResult<>(ispiti, page, size, ukupno);
+
+            } catch (SQLException | RuntimeException e) {
                 con.rollback();
                 throw e;
             }
         }
     }
-
 
     private void proveriSale(Ispit ispit) {
         if (ispit.getSaleIds() == null || ispit.getSaleIds().isEmpty()) {

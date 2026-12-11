@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.util.List;
 import nemanjav.soa_a.dao.ResourcesManager;
 import nemanjav.soa_a.dao.StudentDAO;
+import nemanjav.soa_a.data.PageResult;
 import nemanjav.soa_a.data.Student;
 
 /**
@@ -19,19 +20,24 @@ public class StudentService {
 
     private final StudentDAO studentDAO = new StudentDAO();
 
-    public List<Student> getAll() throws SQLException {
+    public PageResult<Student> getPage(int page, int size)
+            throws SQLException {
 
         try (Connection con = ResourcesManager.getConnection()) {
             con.setAutoCommit(false);
 
             try {
-                List<Student> studenti = studentDAO.getAll(con);
+                // Broj i sadržaj stranice čitaju se u istoj transakciji.
+                long ukupno = studentDAO.count(con);
+
+                List<Student> studenti =
+                        studentDAO.getPage(con, size, page * size);
 
                 con.commit();
 
-                return studenti;
+                return new PageResult<>(studenti, page, size, ukupno);
 
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 con.rollback();
                 throw e;
             }
