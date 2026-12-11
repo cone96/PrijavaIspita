@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Prijava ispita",
-    "description": "Ista kolekcija se pokrece nad Delom A i Delom B (menja se samo baseUrl).\n\nPRE POKRETANJA: u bazi moraju postojati ispitni rok (id = rokId) sa periodom prijavljivanja koji obuhvata danasnji datum, i dve sale (id = sala1, sala2). Za sale i rokove ne postoji REST endpoint, pa se unose SQL-om:\n\nINSERT INTO sala (oznaka, kapacitet) VALUES ('A1', 28), ('A2', 28);\nINSERT INTO ispitni_rok (naziv, datum_pocetka, datum_zavrsetka, datum_pocetka_prijave, datum_zavrsetka_prijave) VALUES ('Januarski', '2027-01-15', '2027-01-31', '2026-12-01', '2027-01-10');\n\nPokretanje: Collection -> Run, redosled zahteva je bitan (id-jevi se prenose preko collection varijabli). Termin ispita se racuna kao 'danas + 30 dana' (dalje od roka za odjavu od 4 dana).\n\nBroj indeksa (varijabla 'indeks', 368/2026) ulazi u imena studenata, nazive ispita i nastavnike.",
+    "description": "Ista kolekcija se pokrece nad Delom A i Delom B (menja se samo baseUrl).\n\nPRE POKRETANJA: u bazi moraju postojati ispitni rok (id = rokId) sa periodom prijavljivanja koji obuhvata danasnji datum, i dve sale (id = sala1, sala2). Za sale i rokove ne postoji REST endpoint, pa se unose SQL-om:\n\nINSERT INTO sala (oznaka, kapacitet) VALUES ('A1', 28), ('A2', 28);\nINSERT INTO ispitni_rok (naziv, datum_pocetka, datum_zavrsetka, datum_pocetka_prijave, datum_zavrsetka_prijave) VALUES ('Januarski', '2027-01-15', '2027-01-31', '2026-12-01', '2027-01-10');\n\nPokretanje: Collection -> Run, redosled zahteva je bitan (id-jevi se prenose preko collection varijabli). Termin ispita se racuna kao 'danas + 30 dana' (dalje od roka za odjavu od 4 dana).\n\nBroj indeksa (varijabla 'indeks', 368/2026) ulazi u imena studenata, nazive ispita i nastavnike.\n\nFormat greske: obavezna su polja status, error, message, timestamp, path; dodatna polja su dozvoljena (Deo B vraca ProblemDetail, RFC 9457, sa ovim poljima kao prosirenjem). Content-Type moze biti application/json (Deo A) ili application/problem+json (Deo B).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -187,7 +187,7 @@
                   "",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -220,7 +220,7 @@
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -358,7 +358,7 @@
                   "",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -480,7 +480,7 @@
                   "",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -513,7 +513,7 @@
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -690,7 +690,7 @@
                   "",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -737,7 +737,7 @@
                   "",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -878,7 +878,7 @@
                   "",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -942,7 +942,7 @@
                   "",
                   "const e = pm.response.json();",
                   "pm.test(\"Jedinstven format greske\", () => {",
-                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e).to.include.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
                   "  pm.expect(e.status).to.eql(pm.response.code);",
                   "});"
                 ]
@@ -1038,9 +1038,9 @@
                 "exec": [
                   "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -1072,9 +1072,9 @@
                 "exec": [
                   "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});",
@@ -1108,9 +1108,9 @@
                 "exec": [
                   "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -1156,9 +1156,9 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -1204,9 +1204,9 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -1252,9 +1252,9 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -1300,9 +1300,9 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -1348,9 +1348,9 @@
                 "exec": [
                   "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -1396,9 +1396,9 @@
                 "exec": [
                   "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/application\\/(problem\\+)?json/));",
                   "pm.test(\"Oblik greske\", () => {",
-                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
                   "    pm.expect(j.status).to.eql(pm.response.code);",
                   "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
                   "});"
@@ -1431,7 +1431,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
                 ]
               }
             }
@@ -1466,7 +1466,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
                 ]
               }
             }
@@ -1501,7 +1501,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
                 ]
               }
             }
@@ -1536,7 +1536,7 @@
                 "exec": [
                   "pm.test(\"Status 400 ili 404\", () => pm.expect([400,404]).to.include(pm.response.code));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
                 ]
               }
             }
@@ -1571,7 +1571,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
                 ]
               }
             }
@@ -1605,7 +1605,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
                   "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"ime\"));"
                 ]
               }
@@ -1649,7 +1649,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
                   "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"stanjeRacuna\"));"
                 ]
               }
@@ -1693,7 +1693,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
                   "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"brInd\"));"
                 ]
               }
@@ -1737,7 +1737,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
                   "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"stanjeRacuna\"));"
                 ]
               }
@@ -1781,7 +1781,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
                   "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"ime\"));"
                 ]
               }
@@ -1826,7 +1826,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
                   "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"saleIds\"));"
                 ]
               }
@@ -1870,7 +1870,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
                   "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"naziv\"));"
                 ]
               }
@@ -1914,7 +1914,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
                   "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"studentId\"));"
                 ]
               }
@@ -1958,7 +1958,7 @@
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
                   "const j = pm.response.json();",
-                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.include.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
                 ]
               }
             }

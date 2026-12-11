@@ -1,12 +1,12 @@
 package nemanjav.soa_b.service;
 
-import java.util.List;
+import nemanjav.soa_b.dto.PageDTO;
 import nemanjav.soa_b.dto.StudentDTO;
 import nemanjav.soa_b.dto.StudentRequest;
 import nemanjav.soa_b.entity.Student;
 import nemanjav.soa_b.exception.NotFoundException;
 import nemanjav.soa_b.repository.StudentRepository;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,10 +25,9 @@ public class StudentService {
         this.studentRepository = studentRepository;
     }
 
-    public List<StudentDTO> getAll() {
-        return studentRepository.findAll(Sort.by("id")).stream()
-                .map(StudentDTO::from)
-                .toList();
+    // Jedna stranica studenata; SELECT ... LIMIT/OFFSET + SELECT COUNT(*) pravi Spring Data.
+    public PageDTO<StudentDTO> getPage(Pageable pageable) {
+        return PageDTO.from(studentRepository.findAll(pageable), StudentDTO::from);
     }
 
     public StudentDTO getById(int id) {

@@ -2,11 +2,15 @@ package nemanjav.soa_b.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.net.URI;
-import java.util.List;
+import nemanjav.soa_b.dto.PageDTO;
 import nemanjav.soa_b.dto.StudentDTO;
 import nemanjav.soa_b.dto.StudentRequest;
 import nemanjav.soa_b.service.StudentService;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -32,9 +37,18 @@ public class StudentController {
         this.studentService = studentService;
     }
 
+    // GET /api/studenti?page=&size=
+    // @Min/@Max na parametrima pokreće ugrađenu validaciju metoda (Spring 6.1+),
+    // a greška ide kao 400 kroz GlobalExceptionHandler.
     @GetMapping
-    public List<StudentDTO> getAll() {
-        return studentService.getAll();
+    public PageDTO<StudentDTO> getAll(
+            @RequestParam(name = "page", defaultValue = PageParams.DEFAULT_PAGE)
+            @Min(value = 0, message = PageParams.PAGE_MSG) int page,
+            @RequestParam(name = "size", defaultValue = PageParams.DEFAULT_SIZE)
+            @Min(value = 1, message = PageParams.SIZE_MSG)
+            @Max(value = PageParams.MAX_SIZE, message = PageParams.SIZE_MSG) int size) {
+
+        return studentService.getPage(PageRequest.of(page, size, Sort.by("id")));
     }
 
     @GetMapping("/{id}")

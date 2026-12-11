@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -121,13 +123,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static String messageFor(Exception ex) {
         if (ex instanceof MethodArgumentNotValidException m) {
-            // Npr. "brInd: broj indeksa je obavezan; ime: ime je obavezno"
-            return m.getBindingResult().getFieldErrors().stream()
-                    .map(f -> f.getField() + ": " + f.getDefaultMessage())
+            // @Valid nad telom zahteva. Isti oblik kao u Delu A, npr.
+            // "Neispravan zahtev: brInd je obavezno; ime je obavezno."
+            return "Neispravan zahtev: " + m.getBindingResult().getAllErrors().stream()
+                    .map(MessageSourceResolvable::getDefaultMessage)
+                    .distinct()
                     .sorted()
-                    .collect(Collectors.joining("; "));
+                    .collect(Collectors.joining("; ")) + ".";
+        }
+        if (ex instanceof HandlerMethodValidationException h) {
+            // @Min/@Max nad parametrima (page, size); poruke već imaju tačku.
+            return h.getAllErrors().stream()
+                    .map(MessageSourceResolvable::getDefaultMessage)
+                    .distinct()
+                    .collect(Collectors.joining(" "));
         }
         if (ex instanceof HttpMessageNotReadableException) {
+            if (ex.getMessage() != null
+                    && ex.getMessage().startsWith("Required request body is missing")) {
+                return "Telo zahteva je obavezno.";
+            }
             return (findCause(ex, DateTimeException.class) != null)
                     ? "Neispravan format datuma ili vremena (očekuje se npr. 2027-01-20T10:00:00)."
                     : "Neispravan JSON u telu zahteva.";
