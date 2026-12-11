@@ -42,7 +42,8 @@ import nemanjav.soa_a.dao.ResourcesManager;
  *
  * Argumenti (sve opciono):
  *   --base=http://localhost:8080/api   adresa servisa
- *   --label=A-pesimisticka              oznaka verzije koja se testira
+ *   --label=A-pesimisticka              oznaka verzije; rezultati idu u loadtest-<label>.md
+ *   --index=368/2026                    broj indeksa u nazivima test podataka
  *   --scenario=all|capacity|balance|limit
  *   --requests=50                       broj istovremenih zahteva (min. 50)
  *   --repeat=1                          koliko puta ponoviti svaki scenario
@@ -53,6 +54,11 @@ public class LoadTestClient {
     static final BigDecimal FEE = new BigDecimal("1300.00");
     static final int HALL_CAPACITY = 28;
     static final int MAX_PER_ROK = 6;
+
+    // Broj indeksa koji ulazi u sve nazive test podataka (--index=...).
+    static String index = "368/2026";
+    static final java.util.concurrent.atomic.AtomicInteger COUNTER =
+            new java.util.concurrent.atomic.AtomicInteger();
 
     record Reply(int status, boolean deadlock, String reason, String error) { }
 
@@ -69,6 +75,7 @@ public class LoadTestClient {
         String base = opts.getOrDefault("base", "http://localhost:8080/api");
         String label = opts.getOrDefault("label", "bez-oznake");
         String scenario = opts.getOrDefault("scenario", "all");
+        index = opts.getOrDefault("index", index);
         int requests = Integer.parseInt(opts.getOrDefault("requests", "50"));
         int repeat = Integer.parseInt(opts.getOrDefault("repeat", "1"));
 
@@ -447,7 +454,7 @@ public class LoadTestClient {
                 "INSERT INTO ispitni_rok (naziv, datum_pocetka, datum_zavrsetka, "
                         + "datum_pocetka_prijave, datum_zavrsetka_prijave) "
                         + "VALUES (?, ?, ?, ?, ?)",
-                "LT-" + random9(),
+                "LT " + index,
                 today.plusDays(30), today.plusDays(45),
                 today.minusDays(5), today.plusDays(20));
     }
@@ -465,8 +472,9 @@ public class LoadTestClient {
         long id = insert(con,
                 "INSERT INTO ispit (naziv, termin, ispitni_rok_id, nastavnik, "
                         + "broj_prijavljenih) VALUES (?, ?, ?, ?, 0)",
-                "Load test", LocalDateTime.now().plusDays(30), rokId,
-                "Load Test");
+                "Ispit " + index + " #" + COUNTER.incrementAndGet(),
+                LocalDateTime.now().plusDays(30), rokId,
+                "Nastavnik " + index);
 
         insert(con,
                 "INSERT INTO ispit_sala (ispit_id, sala_id) VALUES (?, ?)",
@@ -480,7 +488,8 @@ public class LoadTestClient {
         return insert(con,
                 "INSERT INTO student (ime, prezime, br_ind, stanje_racuna) "
                         + "VALUES (?, ?, ?, ?)",
-                "LT", "Student", "T" + random9(), balance);
+                "Student " + index, "LT #" + COUNTER.incrementAndGet(),
+                "T" + random9(), balance);
     }
 
     // Vraća generisani id; za tabelu bez auto-increment kolone vraća 0.
@@ -586,7 +595,7 @@ public class LoadTestClient {
         System.out.println("Pokušaja sa greškom: " + failed + " od "
                 + results.size());
 
-        Path file = Path.of("loadtest-results.md");
+        Path file = Path.of("loadtest-" + label + ".md");
         boolean isNew = !Files.exists(file);
 
         Files.writeString(file, (isNew ? header : "") + rows,
