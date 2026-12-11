@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Prijava ispita",
-    "description": "Ista kolekcija se pokrece nad Delom A i Delom B (menja se samo baseUrl).\n\nPRE POKRETANJA: u bazi moraju postojati ispitni rok (id = rokId) sa periodom prijavljivanja koji obuhvata danasnji datum, i dve sale (id = sala1, sala2). Za sale i rokove ne postoji REST endpoint, pa se unose SQL-om:\n\nINSERT INTO sala (oznaka, kapacitet) VALUES ('A1', 28), ('A2', 28);\nINSERT INTO ispitni_rok (naziv, datum_pocetka, datum_zavrsetka, datum_pocetka_prijave, datum_zavrsetka_prijave) VALUES ('Januarski', '2027-01-15', '2027-01-31', '2026-12-01', '2027-01-10');\n\nPokretanje: Collection -> Run, redosled zahteva je bitan (id-jevi se prenose preko collection varijabli). Termin ispita se racuna kao 'danas + 30 dana' (dalje od roka za odjavu od 4 dana).",
+    "description": "Ista kolekcija se pokrece nad Delom A i Delom B (menja se samo baseUrl).\n\nPRE POKRETANJA: u bazi moraju postojati ispitni rok (id = rokId) sa periodom prijavljivanja koji obuhvata danasnji datum, i dve sale (id = sala1, sala2). Za sale i rokove ne postoji REST endpoint, pa se unose SQL-om:\n\nINSERT INTO sala (oznaka, kapacitet) VALUES ('A1', 28), ('A2', 28);\nINSERT INTO ispitni_rok (naziv, datum_pocetka, datum_zavrsetka, datum_pocetka_prijave, datum_zavrsetka_prijave) VALUES ('Januarski', '2027-01-15', '2027-01-31', '2026-12-01', '2027-01-10');\n\nPokretanje: Collection -> Run, redosled zahteva je bitan (id-jevi se prenose preko collection varijabli). Termin ispita se racuna kao 'danas + 30 dana' (dalje od roka za odjavu od 4 dana).\n\nBroj indeksa (varijabla 'indeks', 368/2026) ulazi u imena studenata, nazive ispita i nastavnike.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -16,8 +16,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// br_ind je VARCHAR(10): '2026/' + tacno 5 cifara = 10 znakova",
-                  "pm.collectionVariables.set(\"brInd\", \"2026/\" + String(Math.floor(Math.random()*100000)).padStart(5, \"0\"));"
+                  "pm.collectionVariables.set(\"brInd\", \"P\" + String(Math.floor(Math.random()*1e9)).padStart(9, \"0\"));"
                 ]
               }
             },
@@ -53,7 +52,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ime\": \"Test\",\n  \"prezime\": \"Student\",\n  \"brInd\": \"{{brInd}}\",\n  \"stanjeRacuna\": 5000.00\n}",
+              "raw": "{\n  \"ime\": \"Student {{indeks}}\",\n  \"prezime\": \"Student\",\n  \"brInd\": \"{{brInd}}\",\n  \"stanjeRacuna\": 5000.00\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -100,7 +99,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  ""
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik stranice\", () => pm.expect(j).to.have.all.keys(\"content\", \"page\", \"size\", \"totalElements\", \"totalPages\"));",
+                  "pm.test(\"content je niz\", () => pm.expect(j.content).to.be.an(\"array\"));",
+                  "pm.test(\"Najvise 5 po stranici\", () => pm.expect(j.content.length).to.be.at.most(5));",
+                  "pm.test(\"size 5\", () => pm.expect(j.size).to.eql(5));"
                 ]
               }
             }
@@ -109,12 +112,22 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/studenti",
+              "raw": "{{baseUrl}}/studenti?page=0&size=5",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "studenti"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
               ]
             }
           }
@@ -153,7 +166,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ime\": \"Test\",\n  \"prezime\": \"Izmenjen\",\n  \"brInd\": \"{{brInd}}\",\n  \"stanjeRacuna\": 5000.00\n}",
+              "raw": "{\n  \"ime\": \"Student {{indeks}}\",\n  \"prezime\": \"Izmenjen\",\n  \"brInd\": \"{{brInd}}\",\n  \"stanjeRacuna\": 5000.00\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -171,7 +184,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
-                  ""
+                  "",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
                 ]
               }
             }
@@ -187,6 +205,83 @@
               "path": [
                 "studenti",
                 "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Malformed JSON - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"ime\": \"Student {{indeks}}\", ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List students - default paging",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik stranice\", () => pm.expect(j).to.have.all.keys(\"content\", \"page\", \"size\", \"totalElements\", \"totalPages\"));",
+                  "pm.test(\"content je niz\", () => pm.expect(j.content).to.be.an(\"array\"));",
+                  "pm.test(\"Podrazumevano page 0, size 20\", () => { pm.expect(j.page).to.eql(0); pm.expect(j.size).to.eql(20); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
               ]
             }
           }
@@ -217,7 +312,7 @@
                   "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
                   "const j = pm.response.json();",
                   "pm.test(\"Dve sale\", () => pm.expect(j.saleIds.length).to.eql(2));",
-                  "pm.test(\"Nastavnik\", () => pm.expect(j.nastavnik).to.eql(\"Jovan Jovanovic\"));",
+                  "pm.test(\"Nastavnik\", () => pm.expect(j.nastavnik).to.eql(\"Nastavnik \" + pm.collectionVariables.get(\"indeks\")));",
                   "pm.collectionVariables.set(\"ispitId\", j.id);"
                 ]
               }
@@ -242,7 +337,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"naziv\": \"Baze podataka\",\n  \"termin\": \"{{termin}}\",\n  \"ispitniRokId\": {{rokId}},\n  \"nastavnik\": \"Jovan Jovanovic\",\n  \"saleIds\": [{{sala1}}, {{sala2}}]\n}",
+              "raw": "{\n  \"naziv\": \"Baze podataka {{indeks}}\",\n  \"termin\": \"{{termin}}\",\n  \"ispitniRokId\": {{rokId}},\n  \"nastavnik\": \"Nastavnik {{indeks}}\",\n  \"saleIds\": [{{sala1}}, {{sala2}}]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -260,7 +355,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
-                  ""
+                  "",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
                 ]
               }
             }
@@ -284,7 +384,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"naziv\": \"Bez sale\",\n  \"termin\": \"{{termin}}\",\n  \"ispitniRokId\": {{rokId}},\n  \"nastavnik\": \"Niko\",\n  \"saleIds\": []\n}",
+              "raw": "{\n  \"naziv\": \"Bez sale {{indeks}}\",\n  \"termin\": \"{{termin}}\",\n  \"ispitniRokId\": {{rokId}},\n  \"nastavnik\": \"Nastavnik {{indeks}}\",\n  \"saleIds\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -331,7 +431,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  ""
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik stranice\", () => pm.expect(j).to.have.all.keys(\"content\", \"page\", \"size\", \"totalElements\", \"totalPages\"));",
+                  "pm.test(\"content je niz\", () => pm.expect(j.content).to.be.an(\"array\"));",
+                  "pm.test(\"Ispit je u listi\", () => pm.expect(j.content.map(i => i.id)).to.include(Number(pm.collectionVariables.get(\"ispitId\"))));",
+                  "pm.test(\"Svi iz trazenog roka\", () => j.content.forEach(i => pm.expect(i.ispitniRokId).to.eql(Number(pm.collectionVariables.get(\"rokId\")))));"
                 ]
               }
             }
@@ -340,7 +444,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/ispiti?ispitniRokId={{rokId}}",
+              "raw": "{{baseUrl}}/ispiti?ispitniRokId={{rokId}}&page=0&size=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -351,6 +455,14 @@
                 {
                   "key": "ispitniRokId",
                   "value": "{{rokId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
                 }
               ]
             }
@@ -365,7 +477,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
-                  ""
+                  "",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
                 ]
               }
             }
@@ -381,6 +498,131 @@
               "path": [
                 "ispiti",
                 "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Bad exam date - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"X {{indeks}}\",\n  \"termin\": \"20.01.2027\",\n  \"ispitniRokId\": {{rokId}},\n  \"nastavnik\": \"Y\",\n  \"saleIds\": [{{sala1}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/ispiti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List exams - empty page beyond the end",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik stranice\", () => pm.expect(j).to.have.all.keys(\"content\", \"page\", \"size\", \"totalElements\", \"totalPages\"));",
+                  "pm.test(\"content je niz\", () => pm.expect(j.content).to.be.an(\"array\"));",
+                  "pm.test(\"Prazan sadrzaj\", () => pm.expect(j.content.length).to.eql(0));",
+                  "pm.test(\"totalElements i dalje tacan\", () => pm.expect(j.totalElements).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti?page=100000&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "100000"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List exams - unknown rok returns empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik stranice\", () => pm.expect(j).to.have.all.keys(\"content\", \"page\", \"size\", \"totalElements\", \"totalPages\"));",
+                  "pm.test(\"content je niz\", () => pm.expect(j.content).to.be.an(\"array\"));",
+                  "pm.test(\"Nema ispita\", () => pm.expect(j.totalElements).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti?ispitniRokId=999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ],
+              "query": [
+                {
+                  "key": "ispitniRokId",
+                  "value": "999999"
+                }
               ]
             }
           }
@@ -445,7 +687,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
-                  ""
+                  "",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
                 ]
               }
             }
@@ -487,7 +734,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
-                  ""
+                  "",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
                 ]
               }
             }
@@ -593,7 +845,7 @@
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                   "const j = pm.response.json();",
                   "pm.test(\"1 student\", () => pm.expect(j.studenti.length).to.eql(1));",
-                  "pm.test(\"Nastavnik\", () => pm.expect(j.nastavnik).to.eql(\"Jovan Jovanovic\"));"
+                  "pm.test(\"Nastavnik\", () => pm.expect(j.nastavnik).to.eql(\"Nastavnik \" + pm.collectionVariables.get(\"indeks\")));"
                 ]
               }
             }
@@ -623,7 +875,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
-                  ""
+                  "",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
                 ]
               }
             }
@@ -682,7 +939,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
-                  ""
+                  "",
+                  "const e = pm.response.json();",
+                  "pm.test(\"Jedinstven format greske\", () => {",
+                  "  pm.expect(e).to.have.all.keys(\"status\",\"error\",\"message\",\"timestamp\",\"path\");",
+                  "  pm.expect(e.status).to.eql(pm.response.code);",
+                  "});"
                 ]
               }
             }
@@ -762,6 +1024,965 @@
           }
         }
       ]
+    },
+    {
+      "name": "4. Greske (jedinstven JSON format)",
+      "item": [
+        {
+          "name": "Unknown route - 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nepostojeca-putanja",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nepostojeca-putanja"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Student not found - 404 body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "pm.test(\"Poruka\", () => pm.expect(pm.response.json().message).to.include(\"Student\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Wrong HTTP method - 405",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/prijave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prijave"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Malformed JSON - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ime\": \"Student {{indeks}}\", ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Invalid field type - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ime\":\"Student {{indeks}}\",\"prezime\":\"X\",\"brInd\":\"2026/1\",\"stanjeRacuna\":\"abc\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Invalid exam date - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"naziv\":\"X {{indeks}}\",\"termin\":\"20.01.2027\",\"ispitniRokId\":{{rokId}},\"nastavnik\":\"Nastavnik {{indeks}}\",\"saleIds\":[{{sala1}}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Exam with unknown rok - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"naziv\":\"X {{indeks}}\",\"termin\":\"{{termin}}\",\"ispitniRokId\":999999,\"nastavnik\":\"Nastavnik {{indeks}}\",\"saleIds\":[{{sala1}}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Duplicate student index - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ime\":\"Dup\",\"prezime\":\"Dup\",\"brInd\":\"{{brInd}}\",\"stanjeRacuna\":0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete student with registrations - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Content-Type je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "pm.test(\"Oblik greske\", () => {",
+                  "    pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\");",
+                  "    pm.expect(j.status).to.eql(pm.response.code);",
+                  "    pm.expect(j.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti",
+                "{{studentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Paging page negative - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti?page=-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "-1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Paging size zero - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti?size=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Paging size over max - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti?size=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "101"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Paging page not a number - 404 or 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 ili 404\", () => pm.expect([400,404]).to.include(pm.response.code));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/studenti?page=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Validation: empty body student - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Validation: blank name - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"ime\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ime\":\"  \",\"prezime\":\"X\",\"brInd\":\"P000000001\",\"stanjeRacuna\":10}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: negative balance - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"stanjeRacuna\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ime\":\"A\",\"prezime\":\"B\",\"brInd\":\"P000000002\",\"stanjeRacuna\":-5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: brInd too long - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"brInd\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ime\":\"A\",\"prezime\":\"B\",\"brInd\":\"12345678901\",\"stanjeRacuna\":0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: missing balance - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"stanjeRacuna\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ime\":\"A\",\"prezime\":\"B\",\"brInd\":\"P000000003\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: update student invalid - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"ime\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/studenti/{{studentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "studenti",
+                "{{studentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"ime\":\"\",\"prezime\":\"B\",\"brInd\":\"P000000004\",\"stanjeRacuna\":0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: exam duplicate halls - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"saleIds\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"naziv\":\"X {{indeks}}\",\"termin\":\"{{termin}}\",\"ispitniRokId\":{{rokId}},\"nastavnik\":\"Nastavnik {{indeks}}\",\"saleIds\":[{{sala1}},{{sala1}}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: exam missing fields - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"naziv\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ispiti",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ispiti"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"saleIds\":[{{sala1}}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: registration without ids - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));",
+                  "pm.test(\"Poruka navodi polje\", () => pm.expect(j.message).to.include(\"studentId\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/prijave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prijave"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: registration empty body - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Oblik greske\", () => pm.expect(j).to.have.all.keys(\"status\", \"error\", \"message\", \"timestamp\", \"path\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/prijave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prijave"
+              ]
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -800,6 +2021,10 @@
     {
       "key": "termin",
       "value": ""
+    },
+    {
+      "key": "indeks",
+      "value": "368/2026"
     }
   ]
 }
