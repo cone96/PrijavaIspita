@@ -1,11 +1,28 @@
 package nemanjav.soa_b.repository;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 import nemanjav.soa_b.entity.Ispit;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-// JpaSpecificationExecutor omogućava dinamičke filtere (Specification) uz Pageable,
-// koristi se u koraku sa listom ispita (?ispitniRokId=).
+// JpaSpecificationExecutor daje findAll(Specification, Pageable) za listu sa filterom.
 public interface IspitRepository extends JpaRepository<Ispit, Integer>,
         JpaSpecificationExecutor<Ispit> {
+
+    // Jedan ispit zajedno sa salama (LEFT JOIN u istom SELECT-u).
+    // Deo imena "WithSale" Spring Data ignoriše; upit je i dalje "po id-ju".
+    @EntityGraph(attributePaths = "sale")
+    Optional<Ispit> findWithSaleById(Integer id);
+
+    // Rešenje N+1 za listu: posle upita za stranicu, sale za SVE ispite sa te
+    // stranice učitavaju se jednim upitom. JOIN FETCH se ne stavlja direktno u
+    // upit sa straničenjem, jer bi Hibernate tada LIMIT radio u memoriji
+    // (upozorenje HHH90003004), a ne u bazi.
+    @Query("select distinct i from Ispit i left join fetch i.sale where i.id in :ids")
+    List<Ispit> fetchSale(@Param("ids") Collection<Integer> ids);
 }
