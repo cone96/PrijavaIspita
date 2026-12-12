@@ -7,8 +7,11 @@ import jakarta.validation.constraints.Min;
 import java.net.URI;
 import nemanjav.soa_b.dto.IspitDTO;
 import nemanjav.soa_b.dto.IspitRequest;
+import nemanjav.soa_b.dto.ListaPrijavljenihDTO;
 import nemanjav.soa_b.dto.PageDTO;
+import nemanjav.soa_b.dto.RasporedDTO;
 import nemanjav.soa_b.service.IspitService;
+import nemanjav.soa_b.service.RasporedService;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -25,16 +28,18 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-// /api/ispiti. Raspored i spisak prijavljenih dolaze u kasnijem koraku.
+// /api/ispiti: CRUD, raspored po salama i spisak prijavljenih.
 @RestController
 @RequestMapping("/ispiti")
 @Tag(name = "Ispiti")
 public class IspitController {
 
     private final IspitService ispitService;
+    private final RasporedService rasporedService;
 
-    public IspitController(IspitService ispitService) {
+    public IspitController(IspitService ispitService, RasporedService rasporedService) {
         this.ispitService = ispitService;
+        this.rasporedService = rasporedService;
     }
 
     // GET /api/ispiti?ispitniRokId=&page=&size=
@@ -73,5 +78,17 @@ public class IspitController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") int id) {
         ispitService.delete(id);
+    }
+
+    // GET /api/ispiti/{id}/raspored
+    @GetMapping("/{id}/raspored")
+    public RasporedDTO getRaspored(@PathVariable("id") int id) {
+        return rasporedService.getRaspored(id);
+    }
+
+    // GET /api/ispiti/{id}/prijavljeni
+    @GetMapping("/{id}/prijavljeni")
+    public ListaPrijavljenihDTO getPrijavljeni(@PathVariable("id") int id) {
+        return rasporedService.getPrijavljeni(id);
     }
 }

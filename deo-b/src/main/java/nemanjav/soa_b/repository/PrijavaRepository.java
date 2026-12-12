@@ -1,7 +1,9 @@
 package nemanjav.soa_b.repository;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
+import nemanjav.soa_b.dto.PrijavljeniStudentDTO;
 import nemanjav.soa_b.entity.Prijava;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -32,6 +34,22 @@ public interface PrijavaRepository extends JpaRepository<Prijava, Integer> {
             """)
     long brojAktivnihURoku(@Param("studentId") int studentId,
                            @Param("rokId") int rokId);
+
+    // Aktivno prijavljeni na ispitu, sortirano po prezimenu (kao u Delu A).
+    // DTO projekcija: "select new" pravi DTO direktno iz kolona, bez entiteta
+    // u persistence context-u i bez dodatnih upita za studenta i salu.
+    // LEFT JOIN jer kolona prijava.sala_id dozvoljava NULL.
+    @Query("""
+            select new nemanjav.soa_b.dto.PrijavljeniStudentDTO(
+                p.id, s.id, s.ime, s.prezime, s.brInd, sa.id, sa.oznaka, p.datumPrijave)
+            from Prijava p
+              join p.student s
+              left join p.sala sa
+            where p.ispit.id = :ispitId
+              and p.statusPrijave = nemanjav.soa_b.entity.StatusPrijave.PRIJAVLJEN
+            order by s.prezime, s.ime, s.id
+            """)
+    List<PrijavljeniStudentDTO> aktivniNaIspitu(@Param("ispitId") int ispitId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Prijava p where p.id = :id")
