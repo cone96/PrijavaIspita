@@ -1,5 +1,6 @@
 package nemanjav.soa_b.repository;
 
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -7,12 +8,19 @@ import nemanjav.soa_b.entity.Ispit;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 // JpaSpecificationExecutor daje findAll(Specification, Pageable) za listu sa filterom.
 public interface IspitRepository extends JpaRepository<Ispit, Integer>,
         JpaSpecificationExecutor<Ispit> {
+
+    // SELECT ... FROM ispit WHERE id = ? FOR UPDATE
+    // Bez sala: FOR UPDATE nad JOIN-om bi zaključao i redove u ispit_sala i sala.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from Ispit i where i.id = :id")
+    Optional<Ispit> findByIdForUpdate(@Param("id") int id);
 
     // Jedan ispit zajedno sa salama (LEFT JOIN u istom SELECT-u).
     // Deo imena "WithSale" Spring Data ignoriše; upit je i dalje "po id-ju".

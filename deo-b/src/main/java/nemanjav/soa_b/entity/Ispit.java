@@ -115,6 +115,14 @@ public class Ispit {
         this.brojPrijavljenih = brojPrijavljenih;
     }
 
+    public void povecajBrojPrijavljenih() {
+        this.brojPrijavljenih++;
+    }
+
+    public void smanjiBrojPrijavljenih() {
+        this.brojPrijavljenih--;
+    }
+
     public Long getVersion() {
         return version;
     }

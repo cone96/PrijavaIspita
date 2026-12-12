@@ -82,6 +82,16 @@ public class Student {
         this.stanjeRacuna = stanjeRacuna;
     }
 
+    // Plaćanje naknade pri prijavi. Da li ima dovoljno sredstava proverava servis.
+    public void zaduzi(BigDecimal iznos) {
+        this.stanjeRacuna = this.stanjeRacuna.subtract(iznos);
+    }
+
+    // Povraćaj naknade pri odjavi.
+    public void uplati(BigDecimal iznos) {
+        this.stanjeRacuna = this.stanjeRacuna.add(iznos);
+    }
+
     public Long getVersion() {
         return version;
     }
