@@ -56,8 +56,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ProblemDetail> handleOptimistic(OptimisticLockingFailureException e,
                                                           HttpServletRequest req) {
         LOG.debug("Konflikt verzije: {}", e.getMessage());
+        // Ista poruka kao u Delu A; reč "istovremenih" LoadTestClient koristi
+        // da konflikte prebroji odvojeno od poslovnih odbijanja.
         return build(HttpStatus.CONFLICT,
-                "Podatak je u međuvremenu izmenjen (konflikt verzije), pokušajte ponovo.",
+                "Konflikt istovremenih izmena (verzija), pokušajte ponovo.",
                 req.getRequestURI());
     }
 

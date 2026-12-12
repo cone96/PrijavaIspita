@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -21,6 +22,11 @@ public interface IspitRepository extends JpaRepository<Ispit, Integer>,
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from Ispit i where i.id = :id")
     Optional<Ispit> findByIdForUpdate(@Param("id") int id);
+
+    // Samo za verziju "none": kao setBrojPrijavljenih u Delu A (bez provere verzije).
+    @Modifying
+    @Query("update Ispit i set i.brojPrijavljenih = :broj where i.id = :id")
+    int setBrojPrijavljenih(@Param("id") int id, @Param("broj") int broj);
 
     // Jedan ispit zajedno sa salama (LEFT JOIN u istom SELECT-u).
     // Deo imena "WithSale" Spring Data ignoriše; upit je i dalje "po id-ju".
