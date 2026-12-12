@@ -49,7 +49,7 @@ public class ResourcesManager {
 
         HikariConfig config = new HikariConfig();
         config.setPoolName("prijava-ispita-pool");
-        config.setJdbcUrl(props.getProperty("jdbc.url"));
+        config.setJdbcUrl(jdbcUrl(props));
         config.setUsername(props.getProperty("jdbc.user"));
         config.setPassword(password);
         config.setMaximumPoolSize(poolSize);
@@ -58,6 +58,21 @@ public class ResourcesManager {
                 props.getProperty("pool.connectionTimeoutMs", "30000")));
 
         return new HikariDataSource(config);
+    }
+
+    // Adresa baze: sistemsko svojstvo -Djdbc.url, pa promenljiva okruženja
+    // JDBC_URL, pa db.properties. Tako isti LoadTestClient može da pripremi
+    // podatke i u bazi Dela B (prijava_ispita_b) bez izmene fajla.
+    private static String jdbcUrl(Properties props) {
+        String url = System.getProperty("jdbc.url");
+
+        if (url == null || url.isBlank()) {
+            url = System.getenv("JDBC_URL");
+        }
+
+        return (url == null || url.isBlank())
+                ? props.getProperty("jdbc.url")
+                : url.trim();
     }
 
     // Poziva se pri pokretanju servera: pul se pravi odmah i aplikacija
