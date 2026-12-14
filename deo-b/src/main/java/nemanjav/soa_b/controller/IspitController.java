@@ -1,5 +1,6 @@
 package nemanjav.soa_b.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -43,6 +44,7 @@ public class IspitController {
     }
 
     // GET /api/ispiti?ispitniRokId=&page=&size=
+    @Operation(summary = "Lista ispita, filter po roku (ispitniRokId), straničeno")
     @GetMapping
     public PageDTO<IspitDTO> getAll(
             @RequestParam(name = "ispitniRokId", required = false) Integer ispitniRokId,
@@ -55,11 +57,13 @@ public class IspitController {
         return ispitService.getPage(ispitniRokId, PageRequest.of(page, size, Sort.by("id")));
     }
 
+    @Operation(summary = "Ispit po id-ju, sa salama")
     @GetMapping("/{id}")
     public IspitDTO getById(@PathVariable("id") int id) {
         return ispitService.getById(id);
     }
 
+    @Operation(summary = "Novi ispit sa salama")
     @PostMapping
     public ResponseEntity<IspitDTO> insert(@Valid @RequestBody IspitRequest zahtev) {
         IspitDTO dto = ispitService.insert(zahtev);
@@ -68,12 +72,14 @@ public class IspitController {
         return ResponseEntity.created(lokacija).body(dto);
     }
 
+    @Operation(summary = "Izmena ispita i njegovih sala")
     @PutMapping("/{id}")
     public IspitDTO update(@PathVariable("id") int id,
                            @Valid @RequestBody IspitRequest zahtev) {
         return ispitService.update(id, zahtev);
     }
 
+    @Operation(summary = "Brisanje ispita (409 ako ima prijave)")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable("id") int id) {
@@ -81,12 +87,14 @@ public class IspitController {
     }
 
     // GET /api/ispiti/{id}/raspored
+    @Operation(summary = "Raspored prijavljenih po salama")
     @GetMapping("/{id}/raspored")
     public RasporedDTO getRaspored(@PathVariable("id") int id) {
         return rasporedService.getRaspored(id);
     }
 
     // GET /api/ispiti/{id}/prijavljeni
+    @Operation(summary = "Lista prijavljenih studenata za nastavnika")
     @GetMapping("/{id}/prijavljeni")
     public ListaPrijavljenihDTO getPrijavljeni(@PathVariable("id") int id) {
         return rasporedService.getPrijavljeni(id);

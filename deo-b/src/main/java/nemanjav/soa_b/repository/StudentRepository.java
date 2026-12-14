@@ -12,6 +12,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface StudentRepository extends JpaRepository<Student, Integer> {
 
+    // Izvedeni upiti: Spring Data pravi SQL iz imena metode.
+    //   existsByBrInd            -> SELECT ... WHERE br_ind = ? LIMIT 1
+    //   existsByBrIndAndIdNot    -> SELECT ... WHERE br_ind = ? AND id <> ? LIMIT 1
+    boolean existsByBrInd(String brInd);
+
+    boolean existsByBrIndAndIdNot(String brInd, Integer id);
+
     // SELECT ... FROM student WHERE id = ? FOR UPDATE
     // (isto što getByIdForUpdate radi ručnim SQL-om u Delu A).
     @Lock(LockModeType.PESSIMISTIC_WRITE)

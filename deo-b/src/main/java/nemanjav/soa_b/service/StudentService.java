@@ -4,6 +4,7 @@ import nemanjav.soa_b.dto.PageDTO;
 import nemanjav.soa_b.dto.StudentDTO;
 import nemanjav.soa_b.dto.StudentRequest;
 import nemanjav.soa_b.entity.Student;
+import nemanjav.soa_b.exception.ConflictException;
 import nemanjav.soa_b.exception.NotFoundException;
 import nemanjav.soa_b.repository.StudentRepository;
 import org.springframework.data.domain.Pageable;
@@ -36,6 +37,11 @@ public class StudentService {
 
     @Transactional
     public StudentDTO insert(StudentRequest r) {
+        // Jasna poruka umesto opšte greške baze; jedinstveni indeks nad br_ind
+        // i dalje hvata istovremeni upis istog broja (1062 -> 409).
+        if (studentRepository.existsByBrInd(r.brInd())) {
+            throw new ConflictException("Student sa brojem indeksa " + r.brInd() + " već postoji.");
+        }
         Student s = new Student(r.ime(), r.prezime(), r.brInd(), r.stanjeRacuna());
         // IDENTITY: INSERT se izvršava odmah, pa duplikat br_ind (1062) puca ovde.
         return StudentDTO.from(studentRepository.save(s));
@@ -44,6 +50,9 @@ public class StudentService {
     @Transactional
     public StudentDTO update(int id, StudentRequest r) {
         Student s = findOrThrow(id);
+        if (studentRepository.existsByBrIndAndIdNot(r.brInd(), id)) {
+            throw new ConflictException("Student sa brojem indeksa " + r.brInd() + " već postoji.");
+        }
         s.setIme(r.ime());
         s.setPrezime(r.prezime());
         s.setBrInd(r.brInd());

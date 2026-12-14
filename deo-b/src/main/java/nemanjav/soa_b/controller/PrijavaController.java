@@ -1,5 +1,6 @@
 package nemanjav.soa_b.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import nemanjav.soa_b.dto.PrijavaDTO;
@@ -28,6 +29,7 @@ public class PrijavaController {
     }
 
     // POST /api/prijave {studentId, ispitId} -> 201
+    @Operation(summary = "Prijava ispita: naplata naknade i dodela sale (409 za kapacitet, sredstva, rok, limit, duplikat)")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PrijavaDTO prijaviIspit(@Valid @RequestBody PrijavaRequest zahtev) {
@@ -35,6 +37,7 @@ public class PrijavaController {
     }
 
     // DELETE /api/prijave/{id} -> 200 sa prijavom u statusu ODJAVLJEN
+    @Operation(summary = "Odjava ispita: povraćaj naknade, najkasnije 4 dana pre ispita")
     @DeleteMapping("/{id}")
     public PrijavaDTO odjaviIspit(@PathVariable("id") int id) {
         return prijavaService.odjaviIspit(id);
